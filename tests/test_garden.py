@@ -9,6 +9,7 @@ commit message, which tools/check_commits.py enforces.
 from __future__ import annotations
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -74,3 +75,18 @@ def test_budget_only_goes_down(key, what, fix):
     assert now == BUDGET[key], (
         f"Good: {now} {what}, under the budget of {BUDGET[key]}. "
         f'Lower "{key}" in tests/garden_budget.json to {now} so the gain is kept.')
+
+
+def test_the_frame_owns_the_header_and_footer():
+    page = garden_checks.page_parts()
+    markup, js = page["markup"], page["js"]
+    assert markup.count("<header") == 1 and markup.count("<footer") == 1, (
+        "web/index.html must have exactly one <header> and one <footer>: the frame's. "
+        "A screen fills only its own <div class=\"view\">. Put shared things (tabs, clock, date, "
+        "data freshness) in renderFrame() and SOURCES, never in a screen.")
+    listed = set(re.findall(r"^  (\w+): \{ label:", js, flags=re.M))
+    drawn = set(re.findall(r'id="view-(\w+)"', markup))
+    assert listed and listed == drawn, (
+        f"Screens listed in VIEWS: {sorted(listed)}. Screens in the markup: {sorted(drawn)}. "
+        "Every screen needs both: an entry in VIEWS (label, render, sources) and a "
+        "<div class=\"view\" id=\"view-NAME\">. The frame then gives it a tab, the header and the footer.")

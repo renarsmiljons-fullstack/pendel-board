@@ -124,12 +124,13 @@ class Board:
         return self.page.evaluate(r"""() => {
           const wx = document.getElementById('h-wx'), tr = document.getElementById('h-trains');
           return { view: document.body.dataset.view, clock: document.getElementById('h-clock').innerText,
-            date: document.getElementById('h-date').innerText.split('\n').join(' · '), wxState: wx.dataset.state || '', alert: wx.dataset.alert || '',
+            date: [document.getElementById('day').innerText, document.getElementById('h-date').innerText].filter(Boolean).join(' · '), wxState: wx.dataset.state || '', alert: wx.dataset.alert || '',
             wxText: wx.innerText, verdict: (document.getElementById('h-verdict') || {}).innerText || '',
             hours: [...wx.querySelectorAll('.h-hour .t')].map(e => e.innerText),
             bars: wx.querySelectorAll('.h-bars').length,
             trains: tr.innerText.replace(/\s+/g, ' ').trim(), train: tr.dataset.train || '', trainWarn: tr.classList.contains('warn'),
-            foot: document.getElementById('h-foot').innerText };
+            foot: document.getElementById('status').innerText,
+            tabs: [...document.querySelectorAll('.tab')].map(e => e.innerText + (e.classList.contains('on') ? '*' : '')).join(' ') };
         }""")
 
     def press(self, element_id: str):

@@ -17,6 +17,8 @@
     --work-ok: #2257b8; --work-last: #f4f5f7; --work-late: #7a3fe0; --work-late-ink: #c9a6ff;
     /* Disruption: used only for delays, cancellations reasons and old data */
     --warn: #f5b400; --on-warn: var(--ink-on-light);
+    /* Status: used only for the footer dot */
+    --ok: #a4e05a;
     /* Weather: used only for weather */
     --wx-rain: #7cc4ff; --wx-snow: #f4f5f7; --wx-ice: #9fe8f0; --wx-sun: #f6d43c; --on-wx: #0b1a2e;
   }
@@ -24,15 +26,20 @@
   html, body { height: 100%; background: var(--surface-0); color: var(--ink-1);
     font-family: "Inter", "DejaVu Sans", system-ui, sans-serif; overflow: hidden; cursor: none; }
   .num { font-variant-numeric: tabular-nums; }
-  .app { height: 100vh; display: grid; grid-template-rows: auto auto 1fr auto; padding: 18px 24px 14px; gap: 16px; }
-  header { grid-row: 1; } #band { grid-row: 2; } main { grid-row: 3; } footer { grid-row: 4; }
+  /* The frame: one header and one footer for every screen. A screen only fills the middle. */
+  .frame { height: 100vh; display: flex; flex-direction: column; padding: 16px 24px 10px; gap: 12px; }
+  .view { flex: 1 1 auto; min-height: 0; display: none; flex-direction: column; gap: 12px; }
+  .view.on { display: flex; }
 
-  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--edge); }
-  header h1 { font-size: 26px; font-weight: 600; letter-spacing: .01em; white-space: nowrap; }
-  header h1 .arrow { color: var(--ink-3); font-weight: 400; margin: 0 6px; }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding-bottom: 10px; border-bottom: 1px solid var(--edge); }
+  #tabs { display: flex; gap: 8px; }
+  .tab { min-height: 48px; padding: 0 16px; background: var(--surface-2); outline: 1px solid var(--edge); outline-offset: -1px; border: 0; color: var(--ink-1); font: inherit; font-size: 20px; font-weight: 600; cursor: none; }
+  .tab.on { background: var(--ink-1); color: var(--ink-on-light); font-weight: 700; }
+  #top-info { margin-left: auto; display: flex; align-items: center; min-width: 0; font-size: 22px; font-weight: 500; color: var(--ink-2); white-space: nowrap; }
+  #wx-now { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  #wx-now:not(:empty) { padding-right: 16px; margin-right: 16px; border-right: 1px solid var(--edge); }
   #clock { font-size: 38px; font-weight: 700; }
-  #wx-now { margin-left: 8px; padding-left: 20px; border-left: 1px solid var(--edge); font-size: 26px; font-weight: 500; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-  #wx-now:empty { display: none; }
+  body[data-view="home"] #clock { display: none; }   /* the home screen's own clock is the big one */
 
   /* Band: always present, so the layout never jumps */
   #band { border-left: 8px solid var(--edge-on-color); min-height: 50px; border-radius: 0; padding: 6px 18px; display: flex; flex-direction: column; justify-content: center;
@@ -46,7 +53,7 @@
   #band.late { background: var(--work-late); }
   #band.alert { background: var(--warn); color: var(--on-warn); }
 
-  main { display: grid; grid-template-columns: 1.35fr 1fr; gap: 14px; min-height: 0; }
+  main { flex: 1 1 auto; display: grid; grid-template-columns: 1.35fr 1fr; gap: 14px; min-height: 0; }
   main.solo { grid-template-columns: 1fr; }
   main.solo .list { display: none; }
 
@@ -122,7 +129,7 @@
 
   footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 18px; color: var(--ink-3); white-space: nowrap; }
   #status.bad { color: var(--warn); }
-  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 0; background: var(--pace-1); margin-right: 8px; vertical-align: 1px; }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 0; background: var(--ok); margin-right: 8px; vertical-align: 1px; }
   #status.bad .dot { background: var(--warn); }
 
   .wx { color: var(--on-wx); background: var(--wx-rain); font-weight: 800; padding: 1px 8px; letter-spacing: .04em; margin-right: 8px; }
@@ -130,15 +137,10 @@
   #sleep { position: fixed; inset: 0; background: var(--surface-off); z-index: 10; display: none; }
 
   /* ---------- Home screen (outside the commute) ---------- */
-  #home { display: none; }
-  body.view-home .app { display: none; }
-  body.view-home #home { display: flex; }
-  #home { height: 100vh; box-sizing: border-box; padding: 16px 24px 10px; flex-direction: column; gap: 12px; }
   .h-main { flex: 1 1 auto; display: grid; grid-template-columns: 1.55fr 1fr; gap: 24px; min-height: 0; }
   .h-clockcol { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 30px; min-width: 0; }
   .h-clock { font-size: 236px; font-weight: 800; line-height: .8; letter-spacing: -.04em; white-space: nowrap; }
   .h-date { font-size: 26px; color: var(--ink-2); white-space: nowrap; display: flex; flex-direction: column; align-items: center; gap: 4px; }
-  .h-date b { color: var(--ink-1); font-weight: 600; }
   .h-wx { background: var(--surface-1); outline: 1px solid var(--edge); outline-offset: -1px; padding: 14px 14px 12px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; overflow: hidden; }
   .h-wx.stale { box-shadow: inset 6px 0 0 var(--warn); }
   .h-wx.stale .h-dim { filter: grayscale(1); opacity: .85; }
@@ -178,16 +180,11 @@
   .h-bus { color: var(--on-warn); background: var(--warn); font-weight: 800; font-size: 19px; padding: 1px 7px; align-self: center; }
   .h-tend { margin-left: auto; display: flex; align-items: center; gap: 14px; flex: 0 0 auto; }
   .h-tpace { font-size: 24px; font-weight: 800; }
-  .h-foot { font-size: 17px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .h-foot.bad { color: var(--warn); }
-  .h-foot .ld { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--pace-2); margin-right: 8px; }
-  .h-foot.bad .ld { background: var(--warn); }
-  #home-btn { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 16px; background: var(--surface-2); outline: 1px solid var(--edge); outline-offset: -1px; border: 0; color: var(--ink-1); font: inherit; font-size: 20px; font-weight: 600; cursor: none; flex: 0 0 auto; }
-  #day { font-size: 26px; font-weight: 500; color: var(--ink-2); white-space: nowrap; padding-left: 20px; margin-left: 8px; border-left: 1px solid var(--edge); margin-right: auto; }
   @media (orientation: portrait) {
     .h-main { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
     .h-clock { font-size: 200px; }
-    #day { display: none; }
+    #top-info { order: 3; flex-basis: 100%; margin-left: 0; }
+    #clock { margin-left: auto; }
   }
   body.asleep #sleep { display: block; }
 
@@ -201,12 +198,8 @@
 
   /* ---------- Portrait (600×1024): its own proportions ---------- */
   @media (orientation: portrait) {
-    .app { padding: 20px 20px 14px; gap: 16px; }
-    header h1 { font-size: 27px; }
     #band { font-size: 25px; padding: 7px 14px; min-height: 76px; }
     #band > div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    header h1 { font-size: 24px; }
-    #wx-now { font-size: 22px; padding-left: 14px; margin-left: 2px; }
     #band .small { font-size: 20px; }
     main { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
     .hero { container-type: normal; }
@@ -224,35 +217,33 @@
 </head>
 <body>
 <div id="sleep" aria-hidden="true"></div>
-<div class="app">
+<div class="frame">
   <header>
-    <h1>Kallhäll<span class="arrow">→</span>Odenplan</h1>
-    <span id="wx-now"></span>
-    <span id="day"></span>
-    <button id="home-btn" type="button" aria-label="Home screen"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"></path><path d="M5 10v10h14V10"></path></svg>Home</button>
+    <nav id="tabs"></nav>
+    <div id="top-info"><span id="wx-now"></span><span id="day"></span></div>
     <div id="clock" class="num">--:--</div>
   </header>
-  <div id="band"></div>
-  <main id="main">
-    <section class="hero" id="hero"></section>
-    <section class="list" id="list"></section>
-  </main>
+  <div class="view" id="view-home">
+    <div class="h-main">
+      <section class="h-clockcol">
+        <div id="h-clock" class="h-clock num">--:--</div>
+        <div id="h-date" class="h-date"></div>
+      </section>
+      <section id="h-wx" class="h-wx"></section>
+    </div>
+    <button id="h-trains" class="h-trains" type="button"></button>
+  </div>
+  <div class="view" id="view-trains">
+    <div id="band"></div>
+    <main id="main">
+      <section class="hero" id="hero"></section>
+      <section class="list" id="list"></section>
+    </main>
+  </div>
   <footer>
     <span id="status"></span>
     <span id="foot-right"></span>
   </footer>
-</div>
-
-<div id="home">
-  <div class="h-main">
-    <section class="h-clockcol">
-      <div id="h-clock" class="h-clock num">--:--</div>
-      <div id="h-date" class="h-date"></div>
-    </section>
-    <section id="h-wx" class="h-wx"></section>
-  </div>
-  <button id="h-trains" class="h-trains" type="button"></button>
-  <div id="h-foot" class="h-foot"></div>
 </div>
 
 <script>
@@ -527,19 +518,21 @@ async function syncScreen() {
 }
 
 /* ---------- Which screen: trains during the commute, home otherwise ---------- */
-// A tap can switch screens. Outside the commute the train screen goes back home after a few minutes;
-// a choice made during the commute lasts until the commute window starts or ends.
+// A tap on a tab switches screens. The choice lasts a few minutes, then the board goes back to the
+// screen for the time of day. Home chosen during the commute lasts until the commute window ends.
 let chosen = null;   // { view, at, commute }
 function commuteNow() { return morningActive(); }
 function currentView() {
-  if (fixedView === "home" || fixedView === "trains") return fixedView;
+  if (VIEWS[fixedView]) return fixedView;
   const commute = commuteNow();
-  if (chosen && (chosen.commute !== commute
-      || (!commute && chosen.view === "trains" && Date.now() - chosen.at > CONFIG.homeReturnMinutes * 60000))) chosen = null;
+  if (chosen) {
+    const expired = Date.now() - chosen.at > CONFIG.homeReturnMinutes * 60000;
+    if (chosen.commute !== commute || (expired && !(commute && chosen.view === "home"))) chosen = null;
+  }
   return chosen ? chosen.view : commute ? "trains" : "home";
 }
 function choose(view) { chosen = { view, at: Date.now(), commute: commuteNow() }; render(); }
-document.getElementById("home-btn").addEventListener("click", () => choose("home"));
+document.getElementById("tabs").addEventListener("click", e => { const tab = e.target.closest(".tab"); if (tab) choose(tab.dataset.view); });
 document.getElementById("h-trains").addEventListener("click", () => choose("trains"));
 
 /* ---------- Home screen ---------- */
@@ -697,17 +690,9 @@ function renderHome(n) {
   if (clock.textContent !== hhmm(n) || clock._room !== clock.parentElement.clientWidth) {
     clock.textContent = hhmm(n); clock._room = clock.parentElement.clientWidth; fitClock();
   }
-  const sun = sunLine(n);
-  document.getElementById("h-date").innerHTML = `<b>${DAYS[weekday()]} ${n.getUTCDate()} ${MONTHS[n.getUTCMonth()]}</b>${sun ? `<span>${sun}</span>` : ""}`;
+  document.getElementById("h-date").textContent = sunLine(n);
   renderWeatherPanel(n);
   renderTrainBar(n);
-  const age = lastOk ? Date.now() - lastOk : null;
-  const live = age !== null && age <= CONFIG.staleSeconds * 1000 && !fetchError;
-  const wxAge = weatherAt ? Math.round((Date.now() - weatherAt) / 60000) : null;
-  const foot = document.getElementById("h-foot");
-  foot.className = "h-foot" + (live || departures === null && !fetchError ? "" : " bad");
-  foot.innerHTML = `<span class="ld"></span>${live ? "Live from SL" : departures === null && !fetchError ? "Connecting to SL…" : `SL not answering · retrying${lastOk ? " · times from " + hhmm(new Date(n.getTime() - age)) : ""}`}`
-    + (wxAge != null ? ` · weather ${wxAge < 1 ? "just now" : wxAge + " min ago"}` : "");
 }
 
 /* ---------- Logic ---------- */
@@ -750,6 +735,51 @@ const cap = t => t[0].toUpperCase() + t.slice(1);
 function ageText(ms) { const s = Math.round(ms / 1000); return s < 90 ? `${s} s` : `${Math.round(s / 60)} min`; }
 function setBand(cls, html) { const b = document.getElementById("band"); b.className = cls || ""; b.innerHTML = html || ""; }
 
+/* ---------- The frame: header, footer and which screen is shown ---------- */
+// Every screen is listed here. The frame draws the tabs, the header and the footer for all of them,
+// so a screen never builds its own. sources: whose freshness the footer reports on that screen.
+// always: drawn even while hidden, because the home screen's train bar and the tests read its state.
+const VIEWS = {
+  home: { label: "Home", render: renderHome, sources: ["sl", "weather"] },
+  trains: { label: "Trains", render: renderTrains, sources: ["sl", "weather"], always: true },
+};
+document.getElementById("tabs").innerHTML = Object.entries(VIEWS)
+  .map(([id, v]) => `<button type="button" class="tab" id="tab-${id}" data-view="${id}">${v.label}</button>`).join("");
+
+/* How fresh each data source is, for the footer: { ok, text }, or null when there is nothing to say */
+const SOURCES = {
+  sl() {
+    const age = lastOk ? Date.now() - lastOk : null;
+    const fresh = age !== null && age <= CONFIG.staleSeconds * 1000;
+    if (fresh) return fetchError ? { ok: false, text: `No new times from SL · showing times from ${ageText(age)} ago` }
+      : { ok: true, text: `Live from SL · ${ageText(age)} ago` };
+    if (departures === null && !fetchError) return { ok: true, text: "Connecting to SL…" };
+    return { ok: false, text: `SL not answering${failingSince ? " · " + ageText(Date.now() - failingSince) : ""} · retrying${lastOk ? " · data " + ageText(age) + " old" : ""}` };
+  },
+  weather() {
+    if (!weatherAt) return null;
+    const age = Math.round((Date.now() - weatherAt) / 60000);
+    return { ok: true, text: `weather ${age < 1 ? "just now" : age + " min ago"}` };
+  },
+};
+function renderFrame(view, n) {
+  document.body.dataset.view = view;
+  for (const id in VIEWS) {
+    document.getElementById("view-" + id).classList.toggle("on", id === view);
+    document.getElementById("tab-" + id).classList.toggle("on", id === view);
+  }
+  document.getElementById("clock").textContent = hhmm(n);
+  document.getElementById("day").textContent = `${DAYS[weekday()]} ${n.getUTCDate()} ${MONTHS[n.getUTCMonth()].slice(0, 3)}`;
+  const nowSlot = weatherSlots().find(s => s.start <= n && n < s.start.getTime() + 15 * 60000);
+  document.getElementById("wx-now").textContent = nowSlot && nowSlot.temp != null
+    ? `${Math.round(nowSlot.temp)} °C${weatherWord(nowSlot.code) ? " · " + weatherWord(nowSlot.code) : ""}` : "";
+  const parts = VIEWS[view].sources.map(id => SOURCES[id]()).filter(Boolean);
+  const status = document.getElementById("status");
+  status.className = parts.every(p => p.ok) ? "" : "bad";
+  setHTML(status, `<span class="dot"></span>${parts.map(p => p.text).join(" · ")}`);
+  document.getElementById("foot-right").textContent = fakeNow ? "TEST " + fakeNow : "";
+}
+
 /* No requests to SL or Open-Meteo while the screen is off. Waking up fetches both at once. */
 let wasAwake = null;
 function render() {
@@ -759,12 +789,13 @@ function render() {
   wasAwake = awake;
   const n = now();
   const view = currentView();
-  document.body.classList.toggle("view-home", view === "home");
-  document.body.dataset.view = view;
-  document.getElementById("day").textContent = DAYS[weekday()];
   secFrac = n.getUTCSeconds() / 60;
-  if (view === "home") renderHome(n);
-  document.getElementById("clock").textContent = hhmm(n);
+  renderFrame(view, n);
+  for (const id in VIEWS) if (id === view || VIEWS[id].always) VIEWS[id].render(n);
+}
+
+/* ---------- Train screen ---------- */
+function renderTrains(n) {
   const main = document.getElementById("main");
   const hero = document.getElementById("hero");
   const list = document.getElementById("list");
@@ -773,18 +804,6 @@ function render() {
   const stale = departures !== null && !fresh;
   const morning = morningActive();
   const dayName = DAYS[weekday()];
-
-  // Footer: data freshness, one short line
-  const st = document.getElementById("status");
-  st.className = fresh && !fetchError ? "" : "bad";
-  st.innerHTML = fetchError && fresh ? `<span class="dot"></span>No new times from SL · showing times from ${ageText(age)} ago`
-    : fresh ? `<span class="dot"></span>Live from SL · ${ageText(age)} ago`
-    : departures === null && !fetchError ? "Connecting to SL…"
-    : `<span class="dot"></span>SL not answering${failingSince ? " · " + ageText(Date.now() - failingSince) : ""} · retrying${lastOk ? " · data " + ageText(age) + " old" : ""}`;
-  const nowSlot = weatherSlots().find(s => s.start <= n && n < s.start.getTime() + 15 * 60000);
-  const wxNow = nowSlot && nowSlot.temp != null ? `${Math.round(nowSlot.temp)} °C${weatherWord(nowSlot.code) ? " · " + weatherWord(nowSlot.code) : ""}` : "";
-  document.getElementById("wx-now").textContent = wxNow;   // current weather, in the header
-  document.getElementById("foot-right").textContent = fakeNow ? "TEST " + fakeNow : "";
 
   // ---- Loading ----
   if (departures === null && !fetchError) {
@@ -877,7 +896,7 @@ function render() {
   const roomy = true;
   if (rows.length === 0) { list.className = "list"; list.innerHTML = `<div class="list-empty">No more trains in the next two hours</div>`; return; }
   const hasOnTimeRow = morning && (rows.some(d => d.expected <= deadline && !d.cancelled) || (heroTrain && heroTrain.expected <= deadline));
-  let html = `<div class="list-title">Departures</div>${siteNotes.length ? `<div class="site-note">${siteNotes.map(m => reasonHTML(reasons(m))).join(" · ")}</div>` : ""}`; let dividerDone = false;
+  let html = `<div class="list-title">Kallhäll → Odenplan</div>${siteNotes.length ? `<div class="site-note">${siteNotes.map(m => reasonHTML(reasons(m))).join(" · ")}</div>` : ""}`; let dividerDone = false;
   for (const d of rows) {
     if (hasOnTimeRow && !dividerDone && d.expected > deadline) {
       html += `<div class="divider">After 07:10 · late for work</div>`; dividerDone = true;

@@ -52,7 +52,7 @@ def test_train_screen_goes_back_home_after_five_minutes(open_board):
 
 def test_home_chosen_during_the_commute_stays(open_board):
     board = open_board(BASE, t("06:35"), view=None)
-    board.press("home-btn")
+    board.press("tab-home")
     assert board.home()["view"] == "home"
     board.page.evaluate("() => __test.passMinutes(10)")
     assert board.home()["view"] == "home"
@@ -60,12 +60,43 @@ def test_home_chosen_during_the_commute_stays(open_board):
     assert board.home()["view"] == "trains"
 
 
+# ---------- The frame: the same header and footer on every screen ----------
+
+def test_tabs_switch_screens_and_mark_the_open_one(open_board):
+    board = open_board(BASE, t("12:00"), view=None, weather=wx("kallhall_dry", sun=True))
+    assert board.home()["tabs"] == "Home* Trains"
+    board.press("tab-trains")
+    assert board.home()["view"] == "trains" and board.home()["tabs"] == "Home Trains*"
+    board.press("tab-home")
+    assert board.home()["view"] == "home"
+
+
+def test_header_and_footer_are_the_same_on_every_screen(open_board):
+    frame = """() => ({ day: document.getElementById('day').innerText, wx: document.getElementById('wx-now').innerText,
+      foot: document.getElementById('status').innerText,
+      top: Math.round(document.querySelector('header').getBoundingClientRect().bottom),
+      bottom: Math.round(document.querySelector('footer').getBoundingClientRect().top) })"""
+    board = open_board(BASE, t("05:50"), view=None, orientation="landscape", weather=wx("kallhall_dry", sun=True))
+    home = board.page.evaluate(frame)
+    board.press("tab-trains")
+    assert board.page.evaluate(frame) == home
+    assert home["day"] == "Monday 16 Nov" and "°C" in home["wx"] and "Live from SL" in home["foot"] and "weather" in home["foot"]
+
+
+def test_small_clock_shows_on_every_screen_but_home(open_board):
+    board = open_board(BASE, t("12:00"), view=None)
+    shown = "() => getComputedStyle(document.getElementById('clock')).display !== 'none'"
+    assert not board.page.evaluate(shown)
+    board.press("tab-trains")
+    assert board.page.evaluate(shown) and board.page.inner_text("#clock") == "12:00"
+
+
 # ---------- Clock, date and sun ----------
 
 def test_clock_date_and_next_sun_event(open_board):
     h = open_board(BASE, t("05:50"), view="home", weather=wx("kallhall_dry", sun=True)).home()
     assert h["clock"] == "05:50"
-    assert h["date"] == "Monday 16 November · Sunrise 08:03"
+    assert h["date"] == "Monday 16 Nov · Sunrise 08:03"
     h = open_board(BASE, t("12:00"), view="home", weather=wx("kallhall_dry", sun=True)).home()
     assert h["date"].endswith("Sunset 15:03")
     h = open_board(BASE, t("18:00"), view="home", weather=wx("kallhall_dry", sun=True)).home()
