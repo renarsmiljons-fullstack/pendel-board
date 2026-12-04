@@ -727,6 +727,15 @@ function pickTrains(n, deps, onTimeBy = null) {
   const next = pool.reduce((best, d) => !best || effort(d) < effort(best) ? d : best, null);
   return { extraOf, paceOf, live, catchable, next };
 }
+/* The rows of the list: the next trains in order. Your train, and the last on-time train when the
+   band is about it (named), are always shown: further out than the list reaches, they take the last places. */
+function pickRows(upcoming, named) {
+  for (let k = CONFIG.maxRows; k > 0; k--) {
+    const far = named.filter(d => !upcoming.slice(0, k).includes(d));
+    if (k + far.length <= CONFIG.maxRows) return [...upcoming.slice(0, k), ...far];
+  }
+  return named;
+}
 let secFrac = 0;   // seconds past the displayed clock minute, as a fraction of a minute
 const minutesLabel = left => { const v = left + secFrac; return v < 1 ? "<1" : String(Math.floor(v)); };
 function morningActive() {
@@ -806,13 +815,13 @@ function render() {
   const winStart = atToday(CONFIG.morningWindow[0]);
 
   // ---- Band: same words in both orientations. Landscape: one line. Portrait: two lines. ----
-  let main1 = "", detail = "", cls = "neutral";
+  let main1 = "", detail = "", cls = "neutral", bandTrain = null;   // bandTrain: the last on-time train, when the band is about it
   if (morning) {
     const cxList = cancelledBefore.map(d => hhmm(d.expected)).join(", ");
     const ahead = realistic.filter(d => !next || d.expected >= next.expected);
     if (ahead.length >= 2) { cls = "ok"; main1 = "On time for work"; detail = `${ahead.length} train${ahead.length === 1 ? "" : "s"} left · last ${hhmm(realistic[realistic.length - 1].expected)}${cxList ? " · " + cxList + " cancelled" : ""}`; }
     else if (ontime.length >= 1) { const lastT = ahead.length ? ahead[ahead.length - 1] : ontime[ontime.length - 1];
-      cls = "last"; main1 = `Last on-time train: ${hhmm(lastT.expected)}`; detail = `${cxList ? cxList + " cancelled · " : ""}then you're late`; }
+      cls = "last"; bandTrain = lastT; main1 = `Last on-time train: ${hhmm(lastT.expected)}`; detail = `${cxList ? cxList + " cancelled · " : ""}then you're late`; }
     else { const jm = justMissed[justMissed.length - 1];
       cls = "late"; main1 = "Late for work";
       detail = `${jm ? (mins(n, jm.expected) > 0 ? `can't make the ${hhmm(jm.expected)} · ` : `${hhmm(jm.expected)} just left · `) : ""}text work`; }
@@ -828,7 +837,7 @@ function render() {
     main.className = live.length === 0 ? "solo" : ""; hero.className = "hero solo-hero"; hero.dataset.mode = "empty"; hero.dataset.train = ""; hero.style.borderLeftColor = "";
     hero.innerHTML = `<div class="solo-card"><div class="big" style="color:var(--ink-2)">☾</div><div class="title">No trains right now</div>
       <div class="sub">Nothing toward the city for 2 hours.</div></div>`;
-    if (live.length === 0) return;
+    if (live.length === 0) { list.innerHTML = ""; return; }
   } else {
     heroTrain = next;
     main.className = "";
@@ -860,12 +869,11 @@ function render() {
   }
 
   // ---- List: later trains (not the hero, not missed ones) ----
-  // The next trains you can still catch, in order; the same list whichever train is yours.
-  // Yours is highlighted. If it is further out than the list reaches, it takes the last place.
-  let rows = live.filter(d => d.cancelled || paceOf(d).level > 0).slice(0, CONFIG.maxRows);
-  if (heroTrain && !rows.includes(heroTrain)) rows = [...rows.slice(0, CONFIG.maxRows - 1), heroTrain];
-  const lastOnTime = morning && realistic.length ? realistic[realistic.length - 1] : null;
-  const keep = d => d === heroTrain || d === lastOnTime || (d.cancelled && d.expected <= deadline);
+  // The next trains you can still catch, in order; the same list whichever train is yours. Yours is highlighted.
+  const upcoming = live.filter(d => d.cancelled || paceOf(d).level > 0);
+  const named = [...new Set([heroTrain, bandTrain])].filter(Boolean).sort((a, b) => a.expected - b.expected);
+  const rows = pickRows(upcoming, named);
+  const keep = d => named.includes(d);
   const roomy = true;
   if (rows.length === 0) { list.className = "list"; list.innerHTML = `<div class="list-empty">No more trains in the next two hours</div>`; return; }
   const hasOnTimeRow = morning && (rows.some(d => d.expected <= deadline && !d.cancelled) || (heroTrain && heroTrain.expected <= deadline));
@@ -904,10 +912,10 @@ function render() {
   }
   list.className = "list" + (roomy ? " roomy" : "");
   list.innerHTML = html;
-  // Drop rows from the bottom only while something is actually clipped
-  // (never your train: drop other rows, latest first)
+  // Drop rows only while something is actually clipped: the latest train that is not named goes
+  // first, so the list stays the next trains in order. A named train goes only when nothing else is left.
   while (list.scrollHeight > list.clientHeight + 1) {
-    const loose = [...list.querySelectorAll(".row:not(.mine):not(.keep)")];
+    const loose = [...list.querySelectorAll(".row:not(.keep)")];
     const others = loose.length ? loose : [...list.querySelectorAll(".row.keep:not(.mine)")];
     if (!others.length) break;
     others[others.length - 1].remove();

@@ -90,15 +90,21 @@ def check(state: dict, response: dict, weather: dict | None, now: datetime, erro
     if any(r["cancelled"] and r["mine"] for r in state["rows"]):
         bad.append("a cancelled train is featured")
 
-    # The list is the next trains you can still catch, in order, whichever train is yours
-    upcoming = [hhmm(t.expected) for t in ref["catchable"]][:4]
+    # The list is the next trains you can still catch, in order, whichever train is yours.
+    # Only the named trains may follow out of order: yours, and the band's "Last on-time train".
+    upcoming = [hhmm(t.expected) for t in ref["catchable"]]
     listed = [r["time"] for r in state["rows"] if not r["cancelled"]]
-    if listed[:-1] != upcoming[:len(listed) - 1]:
-        bad.append(f"list {listed} is not the next trains {upcoming}")
+    named = {state["train"], *re.findall(r"Last on-time train: (\d\d:\d\d)", state["band"])}
+    core = list(listed)
+    while core and core[-1] in named and core != upcoming[:len(core)]:
+        core.pop()
+    if core != upcoming[:len(core)]:
+        bad.append(f"list {listed} is not the next trains {upcoming[:4]} followed by the named trains {sorted(named)}")
+    if len(state["rows"]) > 4:
+        bad.append(f"list shows {len(state['rows'])} rows; the limit is 4")
     if ref["morning"]:
-        m = re.search(r"last (\d\d:\d\d)", state["band"])
-        if m and m.group(1) not in {r["time"] for r in state["rows"]}:
-            bad.append(f"band names the {m.group(1)} train, but the list doesn't show it")
+        # "On time for work · N trains left · last HH:MM" may name a train beyond the 4 rows: the list
+        # stays the plain next trains. Once the band is about the last on-time train, the list shows it.
         if "Last on-time train" in state["band"]:
             t = re.search(r"Last on-time train: (\d\d:\d\d)", state["band"]).group(1)
             if t not in {r["time"] for r in state["rows"]}:
