@@ -60,6 +60,12 @@ def test_page_stays_small_enough_to_read():
         "Move a self-contained part (styles, a screen, the rules) into its own file instead of raising the limit.")
 
 
+def test_a_screens_own_files_stay_small():
+    assert NOW["screen_lines"] <= BUDGET["screen_lines"], (
+        f"The longest file beside web/index.html has {NOW['screen_lines']} lines; the limit is {BUDGET['screen_lines']}. "
+        "A screen's own file holds only that screen. Reuse the page's helpers and classes, or split the screen.")
+
+
 @pytest.mark.parametrize("key,what,fix", [
     ("longest_function", "lines in the longest function",
      "Split it: move one clear step into its own named function. Longest now: {longest_functions}"),

@@ -21,7 +21,7 @@ from pathlib import Path
 import pytest
 from PIL import Image, ImageChops
 
-from conftest import BASE_MORNING, WEATHER, load_fixture, shifted
+from conftest import BASE_MORNING, WEATHER, climate_answers, load_fixture, shifted
 
 SHOTS = Path(__file__).resolve().parent / "screenshots"
 FONTS = SHOTS / "fonts"
@@ -60,6 +60,11 @@ STATES = {
     "trains_go_rain": (dict(response=BASE, when=t("06:50"), weather=wx("bergen_rain")), None),
     "trains_late": (dict(response=BASE, when=t("06:58"), weather=wx("kallhall_dry")), None),
     "trains_sl_down": (dict(response=None, when=t("06:35"), weather=wx("kallhall_dry"), mode="error"), None),
+    "bedroom_in_target": (dict(response=BASE, when=t("21:40"), view="bedroom", climate=climate_answers("first_day")), None),
+    "bedroom_week": (dict(response=BASE, when=t("21:40"), view="bedroom", climate=climate_answers("auto_24h", "7d")),
+                     "(climateRange = '7d', loadClimate())"),
+    "bedroom_sensors_silent": (dict(response=BASE, when=t("21:40"), view="bedroom", climate=climate_answers("sensors_silent")), None),
+    "bedroom_no_service": (dict(response=BASE, when=t("21:40"), view="bedroom"), None),
 }
 
 
@@ -117,7 +122,7 @@ def test_screen_looks_the_same(open_board, name, orientation):
     board = open_board(**args, orientation=SIZES[orientation])
     board.page.evaluate(FREEZE_JS)
     if setup:
-        board.page.evaluate(f"() => {setup}")
+        board.page.evaluate(f"() => {setup}")     # waits when the setup returns a promise
     board.page.add_style_tag(content=FONT_CSS)
     board.page.evaluate(SETTLE_JS)
     assert board.errors == []

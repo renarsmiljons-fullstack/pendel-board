@@ -1,0 +1,30 @@
+/* Bedroom screen: styles for web/bedroom.js. Colours, sizes and spacings come from index.html's tokens and scales. */
+.b-main { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 14px; }
+.b-sensors { display: flex; flex-direction: column; gap: 12px; min-width: 0; min-height: 0; }
+.b-sensor { flex: 1; min-width: 0; min-height: 0; background: var(--surface-1); outline: 1px solid var(--edge); outline-offset: -1px; border-left: 8px solid; padding: 12px 16px 12px 18px; display: flex; flex-direction: column; justify-content: space-between; }
+.b-sensor.quiet { border-left-style: dashed; }
+.b-sensor.quiet .b-hum, .b-sensor.quiet .b-temp { color: var(--ink-4); }
+.b-read { display: flex; align-items: baseline; gap: 8px; }
+.b-hum { font-size: 96px; font-weight: 800; line-height: .9; letter-spacing: -.03em; }
+.b-hum small { font-size: 36px; font-weight: 600; color: var(--ink-3); margin-left: 6px; letter-spacing: 0; }
+.b-temp { margin-left: auto; font-size: 30px; font-weight: 700; }
+.b-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; font-size: 17px; color: var(--ink-2); }
+.b-meta .warn { color: var(--warn); font-weight: 700; }
+.b-chart { background: var(--surface-1); outline: 1px solid var(--edge); outline-offset: -1px; padding: 12px 16px; display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; }
+.b-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.b-head .label { margin-right: auto; }
+.b-plot { flex: 1 1 auto; min-height: 0; display: flex; overflow: hidden; }
+.b-plot text { font-size: 17px; fill: var(--ink-3); }
+.b-band { fill: var(--ok); opacity: .16; }
+.b-ran { fill: var(--ok); }
+.b-grid { stroke: var(--rule); }
+.b-line { fill: none; stroke-width: 3; }
+.b-key { display: inline-block; width: 22px; height: 4px; margin-right: 10px; vertical-align: 5px; }
+.b-bar[hidden] { display: none; }
+.b-state { display: flex; align-items: center; gap: 16px; min-width: 0; }
+@media (orientation: portrait) {
+  .b-main { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  .b-sensors { flex-direction: row; }
+  .b-hum { font-size: 58px; }
+  .b-bar { flex-wrap: wrap; padding: 12px 22px; }
+}

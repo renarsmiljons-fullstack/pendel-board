@@ -17,8 +17,10 @@
     --work-ok: #2257b8; --work-last: #f4f5f7; --work-late: #7a3fe0; --work-late-ink: #c9a6ff;
     /* Disruption: used only for delays, cancellations reasons and old data */
     --warn: #f5b400; --on-warn: var(--ink-on-light);
-    /* Status: used only for the footer dot */
+    /* Status: the footer dot, and humidity inside its target */
     --ok: #a4e05a;
+    /* Bedroom: one colour per sensor, on its card and its line in the chart */
+    --sensor-1: #f4f5f7; --sensor-2: #6fd6c8;
     /* Weather: used only for weather */
     --wx-rain: #7cc4ff; --wx-snow: #f4f5f7; --wx-ice: #9fe8f0; --wx-sun: #f6d43c; --on-wx: #0b1a2e;
   }
@@ -32,7 +34,7 @@
   .view.on { display: flex; }
 
   header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding-bottom: 10px; border-bottom: 1px solid var(--edge); }
-  #tabs { display: flex; gap: 8px; }
+  .tabs { display: flex; gap: 8px; }
   .tab { min-height: 48px; padding: 0 16px; background: var(--surface-2); outline: 1px solid var(--edge); outline-offset: -1px; border: 0; color: var(--ink-1); font: inherit; font-size: 20px; font-weight: 600; cursor: none; }
   .tab.on { background: var(--ink-1); color: var(--ink-on-light); font-weight: 700; }
   #top-info { margin-left: auto; display: flex; align-items: center; min-width: 0; font-size: 22px; font-weight: 500; color: var(--ink-2); white-space: nowrap; }
@@ -214,12 +216,13 @@
     .row { font-size: 24px; }
   }
 </style>
+<link rel="stylesheet" href="bedroom.css">
 </head>
 <body>
 <div id="sleep" aria-hidden="true"></div>
 <div class="frame">
   <header>
-    <nav id="tabs"></nav>
+    <nav id="tabs" class="tabs"></nav>
     <div id="top-info"><span id="wx-now"></span><span id="day"></span></div>
     <div id="clock" class="num">--:--</div>
   </header>
@@ -240,12 +243,26 @@
       <section class="list" id="list"></section>
     </main>
   </div>
+  <div class="view" id="view-bedroom">
+    <div class="b-main">
+      <div class="b-sensors" id="b-sensors"></div>
+      <section class="b-chart">
+        <div class="b-head"><div class="label" id="b-title"></div>
+          <div id="b-ranges" class="tabs"><button type="button" class="tab" data-range="24h">24 h</button><button type="button" class="tab" data-range="7d">7 d</button><button type="button" class="tab" data-range="30d">30 d</button></div></div>
+        <div class="b-plot" id="b-plot"></div>
+        <div class="b-meta" id="b-keys"></div>
+      </section>
+    </div>
+    <div class="h-trains b-bar" id="b-bar"><span class="b-state" id="b-state"></span>
+      <span class="h-tend" id="b-modes"><button type="button" class="tab" data-mode="auto">Auto</button><button type="button" class="tab" data-mode="manual">Manual</button><button type="button" class="tab" data-mode="off">Off</button></span></div>
+  </div>
   <footer>
     <span id="status"></span>
     <span id="foot-right"></span>
   </footer>
 </div>
 
+<script src="bedroom.js"></script>
 <script>
 /* ---------- Settings ---------- */
 const CONFIG = {
@@ -739,9 +756,11 @@ function setBand(cls, html) { const b = document.getElementById("band"); b.class
 // Every screen is listed here. The frame draws the tabs, the header and the footer for all of them,
 // so a screen never builds its own. sources: whose freshness the footer reports on that screen.
 // always: drawn even while hidden, because the home screen's train bar and the tests read its state.
+// hidden: when true the screen has no tab yet (the Bedroom screen, until its service is installed).
 const VIEWS = {
   home: { label: "Home", render: renderHome, sources: ["sl", "weather"] },
   trains: { label: "Trains", render: renderTrains, sources: ["sl", "weather"], always: true },
+  bedroom: { label: "Bedroom", render: renderBedroom, sources: ["climate", "weather"], hidden: () => !climateSeen },
 };
 document.getElementById("tabs").innerHTML = Object.entries(VIEWS)
   .map(([id, v]) => `<button type="button" class="tab" id="tab-${id}" data-view="${id}">${v.label}</button>`).join("");
@@ -756,6 +775,7 @@ const SOURCES = {
     if (departures === null && !fetchError) return { ok: true, text: "Connecting to SL…" };
     return { ok: false, text: `SL not answering${failingSince ? " · " + ageText(Date.now() - failingSince) : ""} · retrying${lastOk ? " · data " + ageText(age) + " old" : ""}` };
   },
+  climate: climateStatus,
   weather() {
     if (!weatherAt) return null;
     const age = Math.round((Date.now() - weatherAt) / 60000);
@@ -767,6 +787,7 @@ function renderFrame(view, n) {
   for (const id in VIEWS) {
     document.getElementById("view-" + id).classList.toggle("on", id === view);
     document.getElementById("tab-" + id).classList.toggle("on", id === view);
+    document.getElementById("tab-" + id).hidden = !!(VIEWS[id].hidden && VIEWS[id].hidden()) && id !== view;
   }
   document.getElementById("clock").textContent = hhmm(n);
   document.getElementById("day").textContent = `${DAYS[weekday()]} ${n.getUTCDate()} ${MONTHS[n.getUTCMonth()].slice(0, 3)}`;
@@ -953,7 +974,7 @@ window.__test = {
 };
 
 wasAwake = isAwake();
-if (wasAwake) { load(); loadWeather(); loadPlan(); } else render();
+if (wasAwake) { load(); loadWeather(); loadPlan(); loadClimate(); } else render();
 checkVersion();
 syncScreen();
 setInterval(syncScreen, 2000);

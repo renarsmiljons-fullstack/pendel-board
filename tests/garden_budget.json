@@ -1,5 +1,6 @@
 {
   "page_lines": 1000,
+  "screen_lines": 160,
   "longest_function": 149,
   "font_sizes": 25,
   "spacings": 19,

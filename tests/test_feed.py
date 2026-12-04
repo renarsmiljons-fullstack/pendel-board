@@ -42,7 +42,7 @@ def test_list_is_the_next_trains_with_yours_highlighted(open_board):
 def test_asleep_board_fetches_nothing_and_a_tap_fetches_at_once(open_board):
     board = open_board(BASE, t("23:00"), sleep=True)
     board.page.wait_for_timeout(500)
-    assert board.state()["asleep"] and board.calls == {"sl": 0, "weather": 0, "plan": 0}
+    assert board.state()["asleep"] and board.calls == {"sl": 0, "weather": 0, "plan": 0, "climate": 0, "modes": []}
     board.tap()
     board.page.wait_for_function("() => (document.getElementById('hero').dataset.mode || 'loading') !== 'loading'", timeout=5000)
     assert board.calls["sl"] == 1 and board.calls["weather"] == 1 and board.calls["plan"] >= 1

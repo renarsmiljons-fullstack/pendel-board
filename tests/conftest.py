@@ -68,6 +68,15 @@ def load_fixture(path: str) -> dict:
         return json.load(f)
 
 
+def climate_answers(name: str, *ranges: str) -> dict:
+    """Recorded answers of the climate service (fixtures/climate/), by range. The 24-hour answer is `name`."""
+    folder = Path(__file__).resolve().parent.parent / "fixtures" / "climate"
+    out = {"24h": load_fixture(str(folder / f"{name}.json"))}
+    for r in ranges:
+        out[r] = load_fixture(str(folder / f"auto_{r}.json"))
+    return out
+
+
 def recorded_local_time(fx: dict) -> datetime:
     """The Stockholm wall-clock time the fixture was recorded, as a naive datetime."""
     utc = datetime.fromisoformat(fx["recorded_at"].replace("Z", "+00:00"))
@@ -130,7 +139,24 @@ class Board:
             bars: wx.querySelectorAll('.h-bars').length,
             trains: tr.innerText.replace(/\s+/g, ' ').trim(), train: tr.dataset.train || '', trainWarn: tr.classList.contains('warn'),
             foot: document.getElementById('status').innerText,
-            tabs: [...document.querySelectorAll('.tab')].map(e => e.innerText + (e.classList.contains('on') ? '*' : '')).join(' ') };
+            tabs: [...document.querySelectorAll('#tabs .tab')].filter(e => !e.hidden).map(e => e.innerText + (e.classList.contains('on') ? '*' : '')).join(' ') };
+        }""")
+
+    def bedroom(self) -> dict:
+        """What the Bedroom screen shows."""
+        return self.page.evaluate(r"""() => {
+          const text = el => el ? el.innerText.replace(/\s+/g, ' ').trim() : '';
+          const view = document.getElementById('view-bedroom');
+          return { view: document.body.dataset.view, state: view.dataset.state || '',
+            tab: !document.getElementById('tab-bedroom').hidden,
+            sensors: [...view.querySelectorAll('.b-sensor')].map(text),
+            quiet: [...view.querySelectorAll('.b-sensor.quiet')].map(e => +e.dataset.sensor),
+            title: text(document.getElementById('b-title')), keys: text(document.getElementById('b-keys')),
+            plot: text(document.getElementById('b-plot')), lines: view.querySelectorAll('.b-plot polyline').length,
+            ran: view.querySelectorAll('.b-ran').length, band: view.querySelectorAll('.b-band').length,
+            bar: document.getElementById('b-bar').hidden ? null : text(document.getElementById('b-state')),
+            mode: text(view.querySelector('#b-modes .tab.on')), range: text(view.querySelector('#b-ranges .tab.on')),
+            foot: document.getElementById('status').innerText, footBad: document.getElementById('status').className === 'bad' };
         }""")
 
     def press(self, element_id: str):
@@ -145,16 +171,19 @@ def open_board(browser):
     pages = []
 
     def _open(response=None, when: datetime | None = None, orientation="portrait", mode="ok", sleep=False, extra="",
-              weather: dict | None = None, plan: dict | None = None, view: str | None = "trains"):
+              weather: dict | None = None, plan: dict | None = None, view: str | None = "trains",
+              climate: dict | None = None):
         """weather: an Open-Meteo response, or None for a weather service that is down.
         plan: journeys from real journey planner answers, or None for a planner that is down. Like the
         planner, each answer holds the first 3 journeys that leave at or after the asked time.
-        view: "trains" or "home" keeps that screen; None lets the board choose, as on the Pi."""
+        view: "trains", "home" or "bedroom" keeps that screen; None lets the board choose, as on the Pi.
+        climate: answers of the climate service by range ({"24h": ..., "7d": ...}), or None for a Pi
+        without the service. A POST to /mode is recorded in calls["modes"] and changes the answers' mode."""
         page = browser.new_page(viewport=ORIENTATIONS[orientation])
         errors: list[str] = []
         page.on("pageerror", lambda e: errors.append(str(e)))
 
-        calls = {"sl": 0, "weather": 0, "plan": 0}
+        calls = {"sl": 0, "weather": 0, "plan": 0, "climate": 0, "modes": []}
 
         def handler(route):
             calls["sl"] += 1
@@ -193,6 +222,24 @@ def open_board(browser):
                               headers={"access-control-allow-origin": "*"})
 
         page.route("https://journeyplanner.integration.sl.se/**", plan_handler)
+
+        def climate_handler(route):
+            cors = {"access-control-allow-origin": "*"}
+            if climate is None:
+                return route.abort("connectionrefused")
+            if route.request.method == "POST":
+                mode = json.loads(route.request.post_data)["mode"]
+                calls["modes"].append(mode)
+                for answer in climate.values():
+                    answer["humidifier"]["mode"] = mode
+                return route.fulfill(status=200, content_type="application/json", body=json.dumps({"mode": mode}), headers=cors)
+            calls["climate"] += 1
+            asked = parse_qs(urlparse(route.request.url).query).get("range", ["24h"])[0]
+            if asked not in climate:
+                return route.fulfill(status=503, body="down", headers=cors)
+            route.fulfill(status=200, content_type="application/json", body=json.dumps(climate[asked]), headers=cors)
+
+        page.route("http://127.0.0.1:8081/**", climate_handler)
         query = f"?at={iso(when)}" if when else "?"
         if not sleep:
             query += "&nosleep"
@@ -206,6 +253,7 @@ def open_board(browser):
             page.wait_for_function(f"() => {asleep} || (document.getElementById('hero').dataset.mode || '') !== 'loading'", timeout=5000)
         page.wait_for_function(f"() => {asleep} || !!document.body.dataset.weather", timeout=5000)
         page.wait_for_function(f"() => {asleep} || !!document.body.dataset.plan", timeout=5000)
+        page.wait_for_function(f"() => {asleep} || !!document.body.dataset.climate", timeout=5000)
         pages.append(page)
         return Board(page, errors, calls)
 

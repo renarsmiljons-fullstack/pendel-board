@@ -20,9 +20,15 @@ def page_parts(text: str | None = None) -> dict:
     s = text if text is not None else PAGE.read_text()
     css = s[s.index("<style>") + 7: s.index("</style>")]
     root_end = css.index("}", css.index(":root")) + 1
-    return {"all": s, "css": css, "root": css[:root_end], "css_rules": css[root_end:],
+    extra = {kind: "".join(f.read_text() for f in screen_files() if f.suffix == kind) for kind in (".css", ".js")}
+    return {"all": s, "css": css, "root": css[:root_end], "css_rules": css[root_end:] + extra[".css"],
             "markup": s[s.index("</style>"): s.index("<script>")],
-            "js": s[s.index("<script>") + 8: s.index("</script>")]}
+            "js": s[s.index("<script>") + 8: s.rindex("</script>")] + extra[".js"]}
+
+
+def screen_files() -> list[Path]:
+    """Scripts and styles beside the page, for a screen that has its own files (web/bedroom.js, web/bedroom.css)."""
+    return sorted(PAGE.parent.glob("*.js")) + sorted(PAGE.parent.glob("*.css"))
 
 
 def strip_comments(code: str) -> str:
@@ -139,6 +145,7 @@ def measure(text: str | None = None) -> dict:
         "unused_functions": unused_functions(p),
         "note_comments": note_comments(),
         "page_lines": p["all"].count("\n") + 1,
+        "screen_lines": max((f.read_text().count("\n") + 1 for f in screen_files()), default=0),
         "longest_function": max(fns.values()),
         "longest_functions": Counter(fns).most_common(5),
         "font_sizes": font_sizes(p),

@@ -4,6 +4,8 @@ A departure board for a 7-inch screen by the front door, running on a Raspberry 
 
 The whole board is one file: `web/index.html`. Its frame draws one header (tabs, weather now, date, clock) and one footer (how fresh the data is) for every screen.
 
+The board has three screens: **Home**, **Trains**, and **Bedroom**. The Bedroom screen has its own files, `web/bedroom.js` and `web/bedroom.css`. It shows the answers of the [climate service](https://github.com/renarsmiljons-fullstack/pendel-climate), which runs beside the board on the Pi at `127.0.0.1:8081`. The Bedroom tab appears after the climate service has answered once. If the climate service stops, Home and Trains are not affected.
+
 ## Set up the Raspberry Pi
 
 You need Raspberry Pi OS with the desktop, connected to Wi-Fi, and the touchscreen attached.
@@ -103,7 +105,8 @@ The suite opens `web/index.html` in headless Chromium, serves it recorded SL res
 | `tests/test_scenarios.py` | One test per situation: every departure state in SL's spec, delays, cancellations, replacement buses, skipped stops, station notices, feed errors, old data, sleep, weekends, and each kind of weather. |
 | `tests/test_fit.py` | No text sticks out of its box or the screen, in the Pi's font, with the longest dates, at 1067×600 and 1024×600. |
 | `tests/test_garden.py` | Garden checks: no stray colours, dead code, TODO notes or copied blocks, and budgets that only go down. See [AGENTS.md](AGENTS.md). |
-| `tests/test_screens.py` | Screenshots of 8 key states of both screens, at the panel's 1067×600 and in portrait, compared with the pictures in `tests/screenshots/`. |
+| `tests/test_bedroom.py` | The Bedroom screen: when its tab appears, both sensors, the chart ranges, the mode buttons, silent sensors, a silent humidifier, a climate service that stops, and how often the board asks. |
+| `tests/test_screens.py` | Screenshots of 12 key states of the three screens, at the panel's 1067×600 and in portrait, compared with the pictures in `tests/screenshots/`. |
 
 After an intended change to how the board looks, save new pictures with `UPDATE_SCREENSHOTS=1 python -m pytest tests/test_screens.py` and commit them. A failing picture is saved, with a map of the differing pixels, in `tests/screenshots/failed/`.
 
@@ -121,6 +124,7 @@ Fixtures are real responses from SL (`GET /v1/sites/{siteId}/departures?transpor
 - `fixtures/recorded/2026-11-16T0706_kallhall.json` is a weekday morning at Kallhäll. The scenario tests start from this file and change only the fields each scenario is about.
 - `fixtures/recorded/<date>/` holds responses saved by the `Record SL responses` workflow. It runs on weekday mornings and saves three Kallhäll snapshots, plus any response from 16 commuter rail stations that contains something unusual: a cancellation, a message, a delay, an unreliable prediction, or a station notice. It deletes routine snapshots after 30 days and keeps unusual ones.
 - `fixtures/weather/` holds real Open-Meteo responses from the morning of 16 November 2026: dry in Kallhäll, rain in Bergen, drizzle in Gothenburg, and snow in Kiruna. The weather tests pair them with the Kallhäll train recording. Each file keeps the 15-minute steps from 05:00 to 09:45.
+- `fixtures/climate/` holds answers of the climate service for a simulated bedroom on 16 November 2026 at 21:40. The `tools/record_fixtures.py` script in the pendel-climate repo writes them. Run it again when the climate service's answer changes shape.
 - `fixtures/plan/` holds real answers from SL's journey planner for the morning of 18 November, trimmed to the fields the board reads. The timetable tests move them to the test Monday.
 - The recording workflow also saves the Kallhäll forecast with each routine snapshot, as `<time>_kallhall_routine_weather.json`. The sweep tests use it with the train recordings from the same morning.
 
