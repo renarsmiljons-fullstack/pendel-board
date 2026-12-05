@@ -154,7 +154,8 @@ def test_weather_down_says_so(open_board):
 # ---------- Train bar ----------
 
 def test_train_bar_says_when_to_leave_like_the_train_screen(open_board):
-    board = open_board(BASE, t("06:35"), view="home", orientation="landscape")
+    # The Pi's panel: at 1024 px a two-digit countdown leaves no room for "then HH:MM" in DejaVu Sans, and the bar drops it
+    board = open_board(BASE, t("06:35"), view="home", orientation="panel")
     h = board.home()
     trains = open_board(BASE, t("06:35")).state()
     assert h["train"] == trains["train"] == "06:55"         # in the commute, both count down to the last on-time train
