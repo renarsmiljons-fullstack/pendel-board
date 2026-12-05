@@ -157,8 +157,8 @@ def test_train_bar_says_when_to_leave_like_the_train_screen(open_board):
     board = open_board(BASE, t("06:35"), view="home", orientation="landscape")
     h = board.home()
     trains = open_board(BASE, t("06:35")).state()
-    assert h["train"] == trains["train"] == "06:48"
-    assert "Leave in 4 min" in h["trains"] and "Walk" in h["trains"] and "then 06:55" in h["trains"]
+    assert h["train"] == trains["train"] == "06:55"         # in the commute, both count down to the last on-time train
+    assert "Leave in 11 min" in h["trains"] and "Walk" in h["trains"] and "then 07:18" in h["trains"]
     assert board.errors == []
 
 

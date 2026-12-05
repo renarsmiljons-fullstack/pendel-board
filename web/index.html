@@ -670,7 +670,7 @@ function renderTrainBar(n) {
     const deps = withPlan(departures);
     for (const d of deps) d.wx = walkWeather(slots, d.expected);
     // The bar always picks within 15 min of the first catchable train, also on weekday mornings
-    const { extraOf, paceOf, live, catchable, next } = pickTrains(n, deps);
+    const { extraOf, paceOf, live, catchable, next } = pickTrains(n, deps, morningActive() ? atToday(CONFIG.deadline) : null);
     if (!next) main = `<span class="h-thero small">No trains in the next 2 hours</span>`;
     else {
       const leaveIn = mins(n, next.expected) - (CONFIG.walkMinutes + extraOf(next) + CONFIG.platformBufferMinutes);
@@ -724,9 +724,11 @@ function pickTrains(n, deps, onTimeBy = null) {
   const live = deps.filter(d => mins(n, d.expected) > -0.5);
   const catchable = live.filter(d => !d.cancelled && paceOf(d).level > 0);
   const ontime = onTimeBy ? catchable.filter(d => d.expected <= onTimeBy) : [];
-  const pool = ontime.length ? ontime : catchable.filter(d => mins(catchable[0].expected, d.expected) <= 15);
+  // In the commute: the last train that still gets you to work on time, because that is the one you take.
+  // Otherwise: the most relaxed of the trains in the next 15 minutes.
+  const pool = catchable.filter(d => mins(catchable[0].expected, d.expected) <= 15);
   const effort = d => Math.max(2, paceOf(d).level);
-  const next = pool.reduce((best, d) => !best || effort(d) < effort(best) ? d : best, null);
+  const next = ontime.length ? ontime[ontime.length - 1] : pool.reduce((best, d) => !best || effort(d) < effort(best) ? d : best, null);
   return { extraOf, paceOf, live, catchable, next };
 }
 /* The rows of the list: the next trains in order. Your train, and the last on-time train when the
@@ -858,7 +860,7 @@ function renderTrains(n) {
   let main1 = "", detail = "", cls = "neutral", bandTrain = null;   // bandTrain: the last on-time train, when the band is about it
   if (morning) {
     const cxList = cancelledBefore.map(d => hhmm(d.expected)).join(", ");
-    const ahead = realistic.filter(d => !next || d.expected >= next.expected);
+    const ahead = realistic;   // every on-time train you can still reach without sprinting
     if (ahead.length >= 2) { cls = "ok"; main1 = "On time for work"; detail = `${ahead.length} train${ahead.length === 1 ? "" : "s"} left · last ${hhmm(realistic[realistic.length - 1].expected)}${cxList ? " · " + cxList + " cancelled" : ""}`; }
     else if (ontime.length >= 1) { const lastT = ahead.length ? ahead[ahead.length - 1] : ontime[ontime.length - 1];
       cls = "last"; bandTrain = lastT; main1 = `Last on-time train: ${hhmm(lastT.expected)}`; detail = `${cxList ? cxList + " cancelled · " : ""}then you're late`; }
@@ -887,8 +889,8 @@ function renderTrains(n) {
     const leaveIn = mins(n, leaveAt);
     const lateMode = morning && next.expected > deadline;
     const leaveMode = leaveIn >= 1;          // still time before you need to walk out
-    const vehicle = isBus(next) ? "bus" : "train";
-    const label = leaveMode ? (stale ? "Leave the apartment in about" : leaveIn < 4 ? "Get ready · leave the apartment in" : "Leave the apartment in")
+    const vehicle = isBus(next) ? "bus" : "train", forTrain = `leave for the ${hhmm(next.expected)} ${vehicle} in`;   // names the train: the list may not reach it
+    const label = leaveMode ? (stale ? `${cap(forTrain)} about` : leaveIn < 4 ? `Get ready · ${forTrain}` : cap(forTrain))
       : `${lateMode ? "After 07:10 · " : ""}Go now · ${vehicle} leaves in ${stale ? "about " : ""}<b class="num">${minutesLabel(left)} min</b>`;
     const big = leaveMode ? leaveIn : left;
     const shown = leaveMode ? PACES.find(p => p.level === 2) : pace;   // the pace you will walk at

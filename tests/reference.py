@@ -126,16 +126,15 @@ def expected_view(response: dict, now: datetime, weather: dict | None = None) ->
     deadline = at(now, DEADLINE)
     morning = is_morning(now)
     ontime = [t for t in catchable if t.expected <= deadline]
-    if morning and ontime:
-        pool = ontime
-    else:
-        first = catchable[0].expected
-        pool = [t for t in catchable if (t.expected - first) <= timedelta(minutes=15)]
-
     def effort(t: Train) -> int:
         return max(2, level(t))
 
-    featured = min(pool, key=lambda t: (effort(t), t.expected))
+    if morning and ontime:
+        featured = ontime[-1]          # the last train that still gets you to work on time
+    else:
+        first = catchable[0].expected
+        pool = [t for t in catchable if (t.expected - first) <= timedelta(minutes=15)]
+        featured = min(pool, key=lambda t: (effort(t), t.expected))
     left = minutes(now, featured.expected)
     extra = extra_minutes(weather, featured.expected)
     leave_in = left - WALK_MIN - extra - BUFFER_MIN

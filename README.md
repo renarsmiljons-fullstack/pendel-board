@@ -1,6 +1,6 @@
 # Kallhäll → Odenplan departure board
 
-A departure board for a 7-inch screen by the front door, running on a Raspberry Pi. It shows when to leave the apartment for the next city-bound commuter train from Kallhäll, how fast to walk, and whether you are still on time for work. Train times come live from SL's [Transport API](https://www.trafiklab.se/api/other-apis/sl/transport/), with gaps filled from SL's journey planner, and weather from [Open-Meteo](https://open-meteo.com/). None of them needs an API key.
+A departure board for a 7-inch screen by the front door, running on a Raspberry Pi. It shows when to leave the apartment for a city-bound commuter train from Kallhäll, how fast to walk, and whether you are still on time for work. During the morning commute, the big countdown is for the last train that is still on time for work. At other times, it is for the most relaxed train in the next 15 minutes. Train times come live from SL's [Transport API](https://www.trafiklab.se/api/other-apis/sl/transport/), with gaps filled from SL's journey planner, and weather from [Open-Meteo](https://open-meteo.com/). None of them needs an API key.
 
 The whole board is one file: `web/index.html`. Its frame draws one header (tabs, weather now, date, clock) and one footer (how fresh the data is) for every screen.
 

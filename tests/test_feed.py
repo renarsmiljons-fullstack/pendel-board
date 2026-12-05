@@ -22,7 +22,7 @@ def test_empty_answer_keeps_last_real_times(open_board):
     board = open_board(BASE, t("06:35"))
     board.feed({"departures": [], "stop_deviations": []})
     s = board.state()
-    assert s["train"] == "06:48" and "06:48" in times(s)
+    assert s["train"] == "06:55" and "06:48" in times(s)
     assert "No trains right now" not in s["heroText"] and not s["band"].startswith("Late for work")
     assert s["footer"].startswith("No new times from SL")
     board.feed(BASE)                                         # the next real answer clears the note
@@ -34,9 +34,11 @@ def test_list_is_the_next_trains_with_yours_highlighted(open_board):
     s = open_board(BASE, t("07:01"), plan=PLAN).state()
     assert times(s)[:2] == ["07:10", "07:18"] and len(times(s)) >= 3
     assert [r["time"] for r in s["rows"] if r["mine"]] == ["07:10"]
-    # 06:35: the list starts at the next train, not at yours
+    # 06:35: the list starts at the next train. Yours (07:10, the last on-time one) is further out
+    # than the list reaches, so it takes the last place.
     s = open_board(BASE, t("06:35"), plan=PLAN).state()
-    assert times(s) == ["06:40", "06:48", "06:55", "07:03"]
+    assert times(s) == ["06:40", "06:48", "06:55", "07:10"] and s["train"] == "07:10"
+    assert [r["time"] for r in s["rows"] if r["mine"]] == ["07:10"]
 
 
 def test_asleep_board_fetches_nothing_and_a_tap_fetches_at_once(open_board):
