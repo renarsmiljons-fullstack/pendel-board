@@ -250,11 +250,11 @@
         <div class="b-head"><div class="label" id="b-title"></div>
           <div id="b-ranges" class="tabs"><button type="button" class="tab" data-range="24h">24 h</button><button type="button" class="tab" data-range="7d">7 d</button><button type="button" class="tab" data-range="30d">30 d</button></div></div>
         <div class="b-plot" id="b-plot"></div>
-        <div class="b-meta" id="b-keys"></div>
+        <div class="b-meta b-keys" id="b-keys"></div>
       </section>
     </div>
     <div class="h-trains b-bar" id="b-bar"><span class="b-state" id="b-state"></span>
-      <span class="h-tend" id="b-modes"><button type="button" class="tab" data-mode="auto">Auto</button><button type="button" class="tab" data-mode="manual">Manual</button><button type="button" class="tab" data-mode="off">Off</button></span></div>
+      <span class="h-tend" id="b-modes"><button type="button" class="tab b-boost" id="b-boost" hidden></button><i class="b-div"></i><button type="button" class="tab" data-mode="auto">Auto</button><button type="button" class="tab" data-mode="manual">Manual</button><button type="button" class="tab" data-mode="off">Off</button></span></div>
   </div>
   <footer>
     <span id="status"></span>
@@ -262,7 +262,7 @@
   </footer>
 </div>
 
-<script src="bedroom.js"></script>
+<script src="bedroom.js"></script><script src="bedroom-chart.js"></script>
 <script>
 /* ---------- Settings ---------- */
 const CONFIG = {

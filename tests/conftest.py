@@ -154,7 +154,9 @@ class Board:
             title: text(document.getElementById('b-title')), keys: text(document.getElementById('b-keys')),
             plot: text(document.getElementById('b-plot')), lines: view.querySelectorAll('.b-plot polyline').length,
             ran: view.querySelectorAll('.b-ran').length, band: view.querySelectorAll('.b-band').length,
-            bar: document.getElementById('b-bar').hidden ? null : text(document.getElementById('b-state')),
+            bar: text(document.getElementById('b-state')), alarm: document.getElementById('b-bar').classList.contains('alarm'),
+            charge: document.getElementById('b-bar').dataset.charge || '',
+            boost: document.getElementById('b-boost').hidden ? null : text(document.getElementById('b-boost')),
             mode: text(view.querySelector('#b-modes .tab.on')), range: text(view.querySelector('#b-ranges .tab.on')),
             foot: document.getElementById('status').innerText, footBad: document.getElementById('status').className === 'bad' };
         }""")
@@ -178,12 +180,13 @@ def open_board(browser):
         planner, each answer holds the first 3 journeys that leave at or after the asked time.
         view: "trains", "home" or "bedroom" keeps that screen; None lets the board choose, as on the Pi.
         climate: answers of the climate service by range ({"24h": ..., "7d": ...}), or None for a Pi
-        without the service. A POST to /mode is recorded in calls["modes"] and changes the answers' mode."""
+        without the service. A POST to /mode is recorded in calls["modes"] and changes the answers' mode;
+        a POST to /boost is recorded in calls["boosts"] and starts or stops the answers' 3-hour run."""
         page = browser.new_page(viewport=ORIENTATIONS[orientation])
         errors: list[str] = []
         page.on("pageerror", lambda e: errors.append(str(e)))
 
-        calls = {"sl": 0, "weather": 0, "plan": 0, "climate": 0, "modes": []}
+        calls = {"sl": 0, "weather": 0, "plan": 0, "climate": 0, "modes": [], "boosts": []}
 
         def handler(route):
             calls["sl"] += 1
@@ -228,7 +231,13 @@ def open_board(browser):
             if climate is None:
                 return route.abort("connectionrefused")
             if route.request.method == "POST":
-                mode = json.loads(route.request.post_data)["mode"]
+                sent = json.loads(route.request.post_data)
+                if route.request.url.endswith("/boost"):
+                    calls["boosts"].append(sent["on"])
+                    for answer in climate.values():
+                        answer["humidifier"]["boost"] = {"until": answer["at"] + 3 * 3600} if sent["on"] else None
+                    return route.fulfill(status=200, content_type="application/json", body=json.dumps(sent), headers=cors)
+                mode = sent["mode"]
                 calls["modes"].append(mode)
                 for answer in climate.values():
                     answer["humidifier"]["mode"] = mode
