@@ -66,8 +66,10 @@
   .b-sensors { flex-direction: row; }
   .b-hum { font-size: 58px; }
   .b-bar { flex-wrap: wrap; padding: 12px 22px; }
-  .b-bar, .b-state { white-space: normal; flex-wrap: wrap; row-gap: 4px; }
-  .b-name { letter-spacing: .04em; white-space: nowrap; }
+  .b-bar { white-space: normal; flex-wrap: wrap; row-gap: 4px; }
+  .b-state { flex-direction: column; align-items: flex-start; gap: 2px; white-space: normal; }
+  .b-meta { flex-direction: column; }
+  .b-name { letter-spacing: 0; white-space: nowrap; }
   .b-name span + span { font-size: 17px; }
   .b-keys { grid-template-columns: 1fr; }
   .b-keys > .b-rankey { grid-column: 1; grid-row: auto; }

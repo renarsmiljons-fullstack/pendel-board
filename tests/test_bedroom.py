@@ -228,8 +228,8 @@ def test_asks_every_minute_on_the_bedroom_screen_and_not_at_all_elsewhere(open_b
     board.page.evaluate("() => { climateAsked -= 3600 * 1000; }")
     board.page.wait_for_timeout(1500)
     assert board.calls["climate"] == 1                       # on the home screen: no more requests
-    board.press("tab-bedroom")
-    board.page.wait_for_function("() => Date.now() - climateAsked < 5000")
+    with board.page.expect_response(lambda r: "/climate" in r.url):   # wait for the answer itself, not for the asking
+        board.press("tab-bedroom")
     assert board.calls["climate"] == 2
     board.page.wait_for_timeout(1500)
     assert board.calls["climate"] == 2                       # not again within the minute
