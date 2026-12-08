@@ -92,12 +92,13 @@ function renderBedroom() {
     setHTML(plot, `<div class="h-off">${!c ? (climateError ? "No readings to show" : "Connecting to the climate service…") : c.sensors.length ? "No readings yet" : "Sensors not set up yet"}</div>`);
     setHTML(keys, "");
   } else {
-    // Draw the chart only for a new answer or a new size, not every second
-    const drawn = [climateAt, plot.clientWidth, plot.clientHeight].join();
-    if (plot._drawn !== drawn) { plot._drawn = drawn; setHTML(plot, chartSVG(c, plot.clientWidth, plot.clientHeight)); }
+    // The legend first: its height decides how much room the chart gets
     setHTML(keys, c.sensors.map(s => `<span><i class="b-key" style="background:var(--sensor-${s.id})"></i><b>Sensor ${s.id}</b> ${s.history.stats
       ? `low ${s.history.stats.low}% · avg ${s.history.stats.avg}% · high ${s.history.stats.high}%` : "no readings"}</span>`).join("")
       + (c.range === "24h" && c.humidifier.switches.some(x => x.power) ? `<span class="b-rankey"><i class="b-key" style="background:var(--ok)"></i>Humidifier on</span>` : ""));
+    // Draw the chart only for a new answer or a new size, not every second
+    const drawn = [climateAt, plot.clientWidth, plot.clientHeight].join();
+    if (plot._drawn !== drawn) { plot._drawn = drawn; setHTML(plot, chartSVG(c, plot.clientWidth, plot.clientHeight)); }
   }
   const since = plot.firstChild && plot.firstChild.dataset.short;
   document.getElementById("b-title").textContent = c ? `${since ? "" : "Humidity · "}target ${c.target.low}–${c.target.high}%${since ? ` · from ${since}` : ""}` : "Humidity";
