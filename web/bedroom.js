@@ -110,7 +110,7 @@ function renderClimateBar(c, extraAge) {
   const clock = t => hhmm(fromUTC(t * 1000)), fresh = c ? c.sensors.filter(s => s.fresh) : [], silent = c ? c.sensors.filter(s => !s.fresh) : [];
   const left = hum.boost ? Math.max(0, Math.ceil((hum.boost.until - c.at - extraAge) / 60)) : 0;
   const alarm = !c ? ["No contact", "Climate service · retrying"] : CLIMATE_FAULTS[hum.state];
-  const fault = alarm || (!hum.set_up ? null : c.sensors.length && silent.length ? [`Sensor ${silent[0].id} silent`, `Using Sensor ${fresh[0].id} only`]
+  const fault = alarm || (!hum.set_up ? null : c.sensors.length && silent.length ? (fresh.length ? [`Sensor ${silent[0].id} silent`, `Using Sensor ${fresh[0].id} only`] : ["No readings", "Check batteries and range"])
     : hum.mode === "off" && fresh.some(s => s.humidity < c.target.low) ? ["Control off", "Air is below target"] : null);
   const inCharge = hum.mode === "auto" && hum.state !== "resting";
   const [doing, when] = fault || (!hum.set_up ? ["Not set up", "Nothing connected yet"]

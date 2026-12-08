@@ -198,6 +198,13 @@ def test_humidifier_switched_off_by_hand_asks_for_a_hand(open_board):
     assert b["bar"] == "!Humidifier is off Switch it on by hand" and b["alarm"] and b["footBad"]
 
 
+def test_both_sensors_silent_outside_auto_still_draws_the_bar(open_board):
+    for mode in ("manual", "off"):
+        board = show(open_board, answers("sensors_silent", mode=mode, state=mode))
+        b = board.bedroom()
+        assert b["bar"] == "!No readings Check batteries and range" and not b["alarm"] and board.errors == []
+
+
 def test_sensors_far_apart_say_which_is_drier(open_board):
     b = show(open_board, answers("auto_24h", sensors=[(45, 96), (40, 91)])).bedroom()
     assert "5 points drier" in b["sensors"][1] and "drier" not in b["sensors"][0]
