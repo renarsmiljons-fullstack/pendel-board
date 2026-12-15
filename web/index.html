@@ -216,7 +216,7 @@
     .row { font-size: 24px; }
   }
 </style>
-<link rel="stylesheet" href="bedroom.css">
+<link rel="stylesheet" href="bedroom.css"><link rel="stylesheet" href="ticker.css">
 </head>
 <body>
 <div id="sleep" aria-hidden="true"></div>
@@ -262,7 +262,7 @@
   </footer>
 </div>
 
-<script src="bedroom.js"></script><script src="bedroom-chart.js"></script>
+<script src="bedroom.js"></script><script src="bedroom-chart.js"></script><script src="ticker.js"></script>
 <script>
 /* ---------- Settings ---------- */
 const CONFIG = {
@@ -919,7 +919,7 @@ function renderTrains(n) {
   const roomy = true;
   if (rows.length === 0) { list.className = "list"; list.innerHTML = `<div class="list-empty">No more trains in the next two hours</div>`; return; }
   const hasOnTimeRow = morning && (rows.some(d => d.expected <= deadline && !d.cancelled) || (heroTrain && heroTrain.expected <= deadline));
-  let html = `<div class="list-title">Kallhäll → Odenplan</div>${siteNotes.length ? `<div class="site-note">${siteNotes.map(m => reasonHTML(reasons(m))).join(" · ")}</div>` : ""}`; let dividerDone = false;
+  let html = `<div class="list-title">Kallhäll → Odenplan</div>${siteNotes.length ? `<div class="site-note"><span class="tick"><span>${siteNotes.map(m => reasonHTML(reasons(m))).join(" · ")}</span></span></div>` : ""}`; let dividerDone = false;
   for (const d of rows) {
     if (hasOnTimeRow && !dividerDone && d.expected > deadline) {
       html += `<div class="divider">After 07:10 · late for work</div>`; dividerDone = true;
@@ -936,9 +936,9 @@ function renderTrains(n) {
     if (d.track) notes.push(`track ${esc(d.track)}`);
     if (d.uncertain && !d.cancelled) notes.push(`<span class="warn">Time uncertain</span>`);
     if (d.replaced) notes.push(`<span class="warn">Replaced</span>`);
-    if (d.note) notes.push(reasonHTML(reasons(d.note)));
     if (d.line && d.line !== "43") notes.push(`Line ${esc(d.line)}`);
     if (roomy) notes.push(esc(d.destination));
+    const said = d.note ? `<span class="tick"><span>${reasonHTML(reasons(d.note))}</span></span>` : "";   // on its own line, scrolling if long
     const afterCut = morning && d.expected > deadline;
     const inCell = d.cancelled ? "" : `<span>${stale ? "≈" : ""}${minutesLabel(left)} min</span>`;
     const longshotRow = !mine && pace.level === 6;
@@ -949,11 +949,11 @@ function renderTrains(n) {
       <div class="dest">${esc(d.destination)}</div>
       <div class="in num">${inCell}</div>
       <div class="tag">${tag}</div>
-      ${notes.length ? `<div class="note">${notes.join(" · ")}</div>` : ""}
+      ${notes.length || said ? `<div class="note">${notes.join(" <span>·</span> ")} ${said}</div>` : ""}
     </div>`;
   }
   list.className = "list" + (roomy ? " roomy" : "");
-  list.innerHTML = html;
+  list.innerHTML = html; runTickers(list);
   // Drop rows only while something is actually clipped: the latest train that is not named goes
   // first, so the list stays the next trains in order. A named train goes only when nothing else is left.
   while (list.scrollHeight > list.clientHeight + 1) {

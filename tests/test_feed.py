@@ -1,4 +1,5 @@
 """Tests for odd answers from SL, and for which trains the morning list shows."""
+import copy
 import json
 from datetime import datetime
 
@@ -79,3 +80,32 @@ def test_planner_down_changes_nothing(open_board):
     a = open_board(BASE, t("06:35")).state()
     b = open_board(BASE, t("06:35"), plan={"journeys": []}).state()
     assert a["band"] == b["band"] and times(a) == times(b)
+
+
+# ---------- Long service messages scroll ----------
+
+LONG = "Om de digitala skyltarna på din station är ur funktion, se sl.se eller SL-appen för aktuella avgångstider."
+
+
+def with_message(message):
+    data = copy.deepcopy(BASE)
+    for d in data["departures"]:
+        d["deviations"] = [{"message": message}]
+    return data
+
+
+def test_long_service_message_scrolls_instead_of_being_cut_off(open_board):
+    board = open_board(with_message(LONG), datetime(2026, 11, 16, 6, 35), view="trains", orientation="panel")
+    row = board.state()["rows"][0]
+    assert row["note"].endswith(LONG) and row["note"].count("Om de digitala") == 1     # read once, whole
+    moving = "() => document.querySelector('#list .tick-run').getBoundingClientRect().x"
+    before = board.page.evaluate(moving)
+    board.page.wait_for_timeout(1200)                                                  # the list is rebuilt meanwhile
+    after = board.page.evaluate(moving)
+    assert 40 < before - after < 140                                                   # it carries on, about 70 px a second
+
+
+def test_short_service_message_stays_still(open_board):
+    board = open_board(with_message("Kort tåg"), datetime(2026, 11, 16, 6, 35), view="trains", orientation="panel")
+    assert board.state()["rows"][0]["note"].endswith("Kort tåg")
+    assert board.page.evaluate("() => document.querySelectorAll('#list .tick-run').length") == 0

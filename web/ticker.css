@@ -1,0 +1,7 @@
+/* A note is one line: the fixed facts first, then the message, which scrolls when it is too long (web/ticker.js) */
+.row .note, .list.roomy .row .note, .site-note { display: flex; flex-wrap: wrap; gap: 0 8px; white-space: nowrap; -webkit-line-clamp: none; }
+.tick { flex: 1 1 100%; min-width: 0; overflow: hidden; }
+.tick > span { display: inline-block; }
+.tick-run { display: inline-flex; animation: tick linear infinite; }
+.tick-run > span { flex: none; padding-right: 30px; }
+@keyframes tick { to { transform: translateX(-50%); } }

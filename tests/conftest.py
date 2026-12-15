@@ -42,12 +42,14 @@ ORIENTATIONS = {"portrait": {"width": 600, "height": 1024}, "landscape": {"width
 
 # Reads everything the tests check from the page in one call
 STATE_JS = """() => {
+  // What a note says: its text once, without the second copy a scrolling message carries
+  const said = el => { if (!el) return ''; const c = el.cloneNode(true); c.querySelectorAll('.again').forEach(x => x.remove()); return c.textContent.replace(/\\s+/g, ' ').trim(); };
   const hero = document.getElementById('hero');
   const list = document.getElementById('list');
   const rows = [...document.querySelectorAll('#list .row')].map(r => ({
     time: r.dataset.time, sched: r.dataset.sched, cancelled: r.dataset.cancelled === 'true',
     mine: r.classList.contains('mine'), min: (r.querySelector('.in') || {}).innerText || '',
-    tag: (r.querySelector('.tag') || {}).innerText || '', note: (r.querySelector('.note') || {}).innerText || '',
+    tag: (r.querySelector('.tag') || {}).innerText || '', note: said(r.querySelector('.note')),
     was: (r.querySelector('.was') || {}).innerText || '' }));
   return {
     mode: hero.dataset.mode || '', train: hero.dataset.train || '', big: hero.dataset.big || '',
@@ -55,7 +57,7 @@ STATE_JS = """() => {
     band: document.getElementById('band').innerText, bandClass: document.getElementById('band').className,
     footer: document.getElementById('status').innerText, asleep: document.body.classList.contains('asleep'),
     wx: hero.dataset.wx || '', wxNow: document.getElementById('wx-now').innerText,
-    rows, siteNote: (document.querySelector('.site-note') || {}).innerText || '',
+    rows, siteNote: said(document.querySelector('.site-note')),
     pageOverflowX: document.documentElement.scrollWidth > innerWidth,
     pageOverflowY: document.documentElement.scrollHeight > innerHeight,
     listClipped: list.scrollHeight > list.clientHeight + 1,
