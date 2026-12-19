@@ -15,16 +15,10 @@ function chartSVG(c, w, h) {
   const sw = c.humidifier.switches;
   sw.forEach((s, i) => { const to = i + 1 < sw.length ? sw[i + 1].at : end;
     if (s.power && to > start) out += `<rect class="b-ran" x="${x(s.at)}" y="${pad.t + ph - 6}" width="${Math.max(3, x(to) - x(s.at))}" height="6"></rect>`; });
-  const day = c.range !== "24h";   // longer ranges: one point a day, with the day's lowest and highest as a band behind it
-  for (const s of [...c.sensors].reverse()) {   // sensor 1 is drawn last, on top
-    const per = day ? Math.round(86400 / s.history.step) : 1, runs = [[]], bands = [[]];
-    for (let i = 0; i < s.history.points.length; i += per) {
-      const vs = s.history.points.slice(i, i + per).filter(v => v != null), at = x(s.history.start + (i + Math.min(per, s.history.points.length - i) / 2) * s.history.step).toFixed(1);
-      if (!vs.length) { runs.push([]); bands.push([]); continue; }
-      runs[runs.length - 1].push(`${at},${y(vs.reduce((a, v) => a + v, 0) / vs.length).toFixed(1)}`);
-      bands[bands.length - 1].push([at, y(Math.max(...vs)).toFixed(1), y(Math.min(...vs)).toFixed(1)]);
-    }
-    if (day) for (const b of bands) if (b.length > 1) out += `<polygon style="fill:var(--sensor-${s.id});opacity:.4" points="${b.map(p => p[0] + "," + p[1]).join(" ")} ${b.reverse().map(p => p[0] + "," + p[2]).join(" ")}"></polygon>`;
+  const day = c.range !== "24h";   // longer ranges label days, not hours
+  for (const s of [...c.sensors].reverse()) {   // sensor 1 is drawn last, on top. Every reading is drawn, at every range.
+    const runs = [[]];
+    s.history.points.forEach((v, i) => v == null ? runs.push([]) : runs[runs.length - 1].push(`${x(s.history.start + (i + .5) * s.history.step).toFixed(1)},${y(v).toFixed(1)}`));
     for (const run of runs) if (run.length) out += run.length === 1 ? `<circle style="fill:var(--sensor-${s.id})" cx="${run[0].split(",")[0]}" cy="${run[0].split(",")[1]}" r="4"></circle>`
       : `<polyline class="b-line" style="stroke:var(--sensor-${s.id});stroke-width:${s.id === 1 ? 3 : 7}" points="${run.join(" ")}"></polyline>`;
   }
