@@ -16,6 +16,16 @@ PORT="${PORT:-8080}"
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 export WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-wayland-0}"
 until [ -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY" ]; do sleep 2; done
+# The display socket appears before the desktop has set up its screen. A Chromium that
+# starts in that gap gets no window anyone can see, and the board stays black until
+# Chromium restarts. So also wait, up to a minute, for a screen that is switched on.
+if command -v wlr-randr >/dev/null; then
+  for _ in $(seq 30); do
+    wlr-randr 2>/dev/null | grep -q "Enabled: yes" && break
+    sleep 2
+  done
+  sleep 3
+fi
 
 CHROMIUM="$(command -v chromium || command -v chromium-browser)"
 # --ozone-platform=wayland: the desktop runs on Wayland. Left to guess, Chromium looks for
