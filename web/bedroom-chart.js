@@ -20,11 +20,11 @@ function chartSVG(c, w, h) {
   sw.forEach((s, i) => { const to = i + 1 < sw.length ? sw[i + 1].at : end;
     if (s.power && to > start) out += `<rect class="b-ran" x="${x(s.at)}" y="${pad.t + ph - 6}" width="${Math.max(3, x(to) - x(s.at))}" height="6"></rect>`; });
   const day = c.range !== "24h";   // longer ranges label days, not hours
-  for (const s of [...c.sensors].reverse()) {   // sensor 1 is drawn last, on top. Every reading is drawn, at every range.
+  for (const s of [...c.sensors].reverse()) {   // sensor 1 is drawn last, on top. Every reading is drawn, at every range, in lines of one width.
     const runs = [[]];
     s.history.points.forEach((v, i) => v == null ? runs.push([]) : runs[runs.length - 1].push(`${x(s.history.start + (i + .5) * s.history.step).toFixed(1)},${y(v).toFixed(1)}`));
     for (const run of runs) if (run.length) out += run.length === 1 ? `<circle style="fill:var(--sensor-${s.id})" cx="${run[0].split(",")[0]}" cy="${run[0].split(",")[1]}" r="4"></circle>`
-      : `<polyline class="b-line" style="stroke:var(--sensor-${s.id});stroke-width:${s.id === 1 ? 3 : 7}" points="${run.join(" ")}"></polyline>`;
+      : `<polyline class="b-line" style="stroke:var(--sensor-${s.id})" points="${run.join(" ")}"></polyline>`;
   }
   // Time labels on round clock times: every hour or 6 hours, every midnight, or every 7th midnight
   const hours = short ? 1 : day ? 24 : 6, nth = c.range === "30d" ? 7 : 1;
