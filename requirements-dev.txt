@@ -1,4 +1,5 @@
 pytest>=8
+pytest-xdist>=3
 # Pinned so CI draws the screenshot tests with the same Chromium build as the saved pictures
 playwright==1.63.0
 Pillow>=10

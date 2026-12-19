@@ -5,7 +5,8 @@ they copy what they find. So CI enforces the habits that keep it healthy. These 
 
 ## Every commit
 
-- Run `python -m pytest -q` before you push. It takes about 20 minutes.
+- Run `python -m pytest -q -n auto` before you push. It takes about a minute. It sweeps one recorded
+  response per situation; `SWEEP=all` sweeps every recording, as the daily recorder does.
 - Change structure or behaviour in a commit, never both. A structure-only commit starts with `tidy:`
   and may not touch tests or screenshots. CI checks this with `tools/check_commits.py`.
 - Before you write new code, look for code to reuse. Colours come from the tokens in `:root`.

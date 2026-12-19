@@ -45,7 +45,7 @@ jobs:
           pip install -r requirements-dev.txt
           python -m playwright install --with-deps chromium
       - name: Run tests
-        run: python -m pytest -q
+        run: python -m pytest -q -n auto
 
   promote:
     needs: [garden, test]

@@ -125,6 +125,12 @@ class Board:
     def state(self) -> dict:
         return self.page.evaluate(STATE_JS)
 
+    def states_at(self, moments: list[datetime]) -> list[dict]:
+        """The state at each moment, in one call to the page: a round trip per moment was most of a sweep's time."""
+        return self.page.evaluate("(times) => { const state = " + STATE_JS + ";"
+                                  " return times.map(t => { window.__test.setAt(t); return state(); }); }",
+                                  [iso(m) for m in moments])
+
     @property
     def calls(self) -> dict:
         """How many requests the page has sent to SL and to Open-Meteo."""

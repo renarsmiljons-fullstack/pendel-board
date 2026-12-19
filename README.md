@@ -91,14 +91,14 @@ As a backup, `pendel-update.timer` also runs `pi/update.sh` every 10 minutes whi
 ```bash
 pip install -r requirements-dev.txt
 python -m playwright install chromium
-python -m pytest -q
+python -m pytest -q -n auto
 ```
 
-The suite opens `web/index.html` in headless Chromium, serves it recorded SL responses, and sets the clock to fixed times.
+`-n auto` runs the tests on every CPU core. The suite opens `web/index.html` in headless Chromium, serves it recorded SL responses, and sets the clock to fixed times.
 
 | File | What it checks |
 | --- | --- |
-| `tests/test_sweep.py` | Steps through each recorded response minute by minute, on the minute and at 31 seconds past, in portrait and landscape. At each step it compares the board with `tests/reference.py`, a separate implementation of the rules. |
+| `tests/test_sweep.py` | Steps through recorded responses minute by minute, on the minute and at 31 seconds past, in portrait and landscape. At each step it compares the board with `tests/reference.py`, a separate implementation of the rules. A normal run sweeps one recording per situation (which kinds of train, delays, notes and notices it holds, and how many trains). `SWEEP=all` sweeps every recording; the daily recorder does that. |
 | `tests/test_home.py` | The home screen: which screen opens when, the 5-minute return, clock, date and sunrise, the wear advice, rain, snow and ice alerts, old and missing weather, and the train bar. |
 | `tests/test_feed.py` | Odd answers from SL: an empty answer while trains are still due keeps the last real times and says so in the footer, and timetable trains fill gaps in the live feed. Also checks that the morning list shows only on-time trains, and that an asleep board sends no requests until a tap wakes it. |
 | `tests/test_server.py` | The Pi's web server: it serves the board, switches the HDMI signal when the page asks, turns it back on after a tap, and turns it on if the page goes quiet. |
