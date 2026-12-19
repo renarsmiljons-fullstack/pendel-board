@@ -818,6 +818,33 @@ function render() {
 }
 
 /* ---------- Train screen ---------- */
+/* One row of the list, for departure d. left: minutes until it leaves. mine: it is your train.
+   keep: it is named in the hero or the band, so it stays when the list is too long. */
+function trainRow(d, { left, pace, mine, heroPace, stale, afterCut, keep }) {
+  const delay = Math.round(mins(d.scheduled, d.expected));
+  const notes = [];
+  if (mine) notes.push(`<span class="mine-tag">Your train</span>`);
+  if (isBus(d) && !d.cancelled) notes.unshift(`<span class="bus">BUS replaces train</span>`);
+  if (d.cancelled) notes.push(`<span class="cx">CANCELLED</span>`);
+  if (d.planned) notes.push(`<span class="plan">Timetable · not live yet</span>`);
+  if (d.track) notes.push(`track ${esc(d.track)}`);
+  if (d.uncertain && !d.cancelled) notes.push(`<span class="warn">Time uncertain</span>`);
+  if (d.replaced) notes.push(`<span class="warn">Replaced</span>`);
+  if (d.line && d.line !== "43") notes.push(`Line ${esc(d.line)}`);
+  notes.push(esc(d.destination));
+  const said = d.note ? `<span class="tick"><span>${reasonHTML(reasons(d.note))}</span></span>` : "";   // on its own line, scrolling if long
+  const inCell = d.cancelled ? "" : `<span>${stale ? "≈" : ""}${minutesLabel(left)} min</span>`;
+  const longshotRow = !mine && pace.level === 6;
+  const rp = mine && heroPace ? heroPace : pace;
+  const tag = d.cancelled ? "" : longshotRow ? `<span class="pw" style="color:var(--ink-3)">Sprint</span>` : `<span class="pw" style="color:${stale ? "var(--ink-2)" : rp.color}">${rp.short}</span>`;
+  return `<div class="row${d.cancelled ? " cancelled" : ""}${afterCut && !mine ? " after" : ""}${longshotRow ? " gone" : ""}${mine ? " mine" : ""}${keep ? " keep" : ""}" data-time="${hhmm(d.expected)}" data-sched="${hhmm(d.scheduled)}" data-cancelled="${d.cancelled}"${mine ? ` style="--mine:${(heroPace || pace).color}"` : ""}>
+      <div class="time num">${hhmm(d.expected)}${!d.cancelled && delay > 0 ? `<s class="was">${hhmm(d.scheduled)}</s>` : ""}</div>
+      <div class="dest">${esc(d.destination)}</div>
+      <div class="in num">${inCell}</div>
+      <div class="tag">${tag}</div>
+      ${notes.length || said ? `<div class="note">${notes.join(" <span>·</span> ")} ${said}</div>` : ""}
+    </div>`;
+}
 function renderTrains(n) {
   const main = document.getElementById("main");
   const hero = document.getElementById("hero");
@@ -916,7 +943,6 @@ function renderTrains(n) {
   const named = [...new Set([heroTrain, bandTrain])].filter(Boolean).sort((a, b) => a.expected - b.expected);
   const rows = pickRows(upcoming, named);
   const keep = d => named.includes(d);
-  const roomy = true;
   if (rows.length === 0) { list.className = "list"; list.innerHTML = `<div class="list-empty">No more trains in the next two hours</div>`; return; }
   const hasOnTimeRow = morning && (rows.some(d => d.expected <= deadline && !d.cancelled) || (heroTrain && heroTrain.expected <= deadline));
   let html = `<div class="list-title">Kallhäll → Odenplan</div>${siteNotes.length ? `<div class="site-note"><span class="tick"><span>${siteNotes.map(m => reasonHTML(reasons(m))).join(" · ")}</span></span></div>` : ""}`; let dividerDone = false;
@@ -924,35 +950,10 @@ function renderTrains(n) {
     if (hasOnTimeRow && !dividerDone && d.expected > deadline) {
       html += `<div class="divider">After 07:10 · late for work</div>`; dividerDone = true;
     }
-    const left = mins(n, d.expected);
-    const pace = paceOf(d);
-    const delay = Math.round(mins(d.scheduled, d.expected));
-    const notes = [];
-    const mine = d === heroTrain;
-    if (mine) notes.push(`<span class="mine-tag">Your train</span>`);
-    if (isBus(d) && !d.cancelled) notes.unshift(`<span class="bus">BUS replaces train</span>`);
-    if (d.cancelled) notes.push(`<span class="cx">CANCELLED</span>`);
-    if (d.planned) notes.push(`<span class="plan">Timetable · not live yet</span>`);
-    if (d.track) notes.push(`track ${esc(d.track)}`);
-    if (d.uncertain && !d.cancelled) notes.push(`<span class="warn">Time uncertain</span>`);
-    if (d.replaced) notes.push(`<span class="warn">Replaced</span>`);
-    if (d.line && d.line !== "43") notes.push(`Line ${esc(d.line)}`);
-    if (roomy) notes.push(esc(d.destination));
-    const said = d.note ? `<span class="tick"><span>${reasonHTML(reasons(d.note))}</span></span>` : "";   // on its own line, scrolling if long
-    const afterCut = morning && d.expected > deadline;
-    const inCell = d.cancelled ? "" : `<span>${stale ? "≈" : ""}${minutesLabel(left)} min</span>`;
-    const longshotRow = !mine && pace.level === 6;
-    const rp = mine && heroPace ? heroPace : pace;
-    const tag = d.cancelled ? "" : longshotRow ? `<span class="pw" style="color:var(--ink-3)">Sprint</span>` : `<span class="pw" style="color:${stale ? "var(--ink-2)" : rp.color}">${rp.short}</span>`;
-    html += `<div class="row${d.cancelled ? " cancelled" : ""}${afterCut && !mine ? " after" : ""}${longshotRow ? " gone" : ""}${mine ? " mine" : ""}${keep(d) ? " keep" : ""}" data-time="${hhmm(d.expected)}" data-sched="${hhmm(d.scheduled)}" data-cancelled="${d.cancelled}"${mine ? ` style="--mine:${(heroPace || pace).color}"` : ""}>
-      <div class="time num">${hhmm(d.expected)}${!d.cancelled && delay > 0 ? `<s class="was">${hhmm(d.scheduled)}</s>` : ""}</div>
-      <div class="dest">${esc(d.destination)}</div>
-      <div class="in num">${inCell}</div>
-      <div class="tag">${tag}</div>
-      ${notes.length || said ? `<div class="note">${notes.join(" <span>·</span> ")} ${said}</div>` : ""}
-    </div>`;
+    html += trainRow(d, { left: mins(n, d.expected), pace: paceOf(d), mine: d === heroTrain, heroPace, stale,
+      afterCut: morning && d.expected > deadline, keep: keep(d) });
   }
-  list.className = "list" + (roomy ? " roomy" : "");
+  list.className = "list roomy";
   list.innerHTML = html; runTickers(list);
   // Drop rows only while something is actually clipped: the latest train that is not named goes
   // first, so the list stays the next trains in order. A named train goes only when nothing else is left.
