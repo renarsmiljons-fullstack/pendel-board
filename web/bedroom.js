@@ -78,6 +78,12 @@ function sensorCard(id, s, extraAge, target, drier) {
     <div class="b-meta"><span>${when}</span>${s && s.battery != null ? `<span${low ? ' class="warn b-low"' : ""}>${low ? "! " : ""}Battery ${s.battery}%</span>` : ""}</div>
   </section>`;
 }
+// Keys for what is drawn behind the lines: the hours the humidifier is on, and when it misted
+function rangeKeys(c) {
+  const keys = [onPeriods(c).length && `<span><i class="b-key b-onkey"></i>Humidifier on</span>`,
+    c.range === "24h" && c.humidifier.switches.some(x => x.power) && `<span><i class="b-key" style="background:var(--ok)"></i>Misting</span>`].filter(Boolean);
+  return keys.length ? `<span class="b-rankey">${keys.join("")}</span>` : "";
+}
 function renderBedroom() {
   const c = climate, extraAge = climateAt ? Math.round((Date.now() - climateAt) / 1000) : 0;
   const byId = id => c && c.sensors.find(s => s.id === id), both = c ? c.sensors.filter(s => s.fresh) : [];
@@ -95,7 +101,7 @@ function renderBedroom() {
     // The legend first: its height decides how much room the chart gets
     setHTML(keys, c.sensors.map(s => `<span><i class="b-key" style="background:var(--sensor-${s.id})"></i><b>Sensor ${s.id}</b> ${s.history.stats
       ? `low ${s.history.stats.low}% · avg ${s.history.stats.avg}% · high ${s.history.stats.high}%` : "no readings"}</span>`).join("")
-      + (c.range === "24h" && c.humidifier.switches.some(x => x.power) ? `<span class="b-rankey"><i class="b-key" style="background:var(--ok)"></i>Humidifier on</span>` : ""));
+      + rangeKeys(c));
     // Draw the chart only for a new answer or a new size, not every second
     const drawn = [climateAt, plot.clientWidth, plot.clientHeight].join();
     if (plot._drawn !== drawn) { plot._drawn = drawn; setHTML(plot, chartSVG(c, plot.clientWidth, plot.clientHeight)); }

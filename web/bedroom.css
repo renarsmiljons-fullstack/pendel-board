@@ -20,6 +20,9 @@
 .b-plot text { font-size: 17px; fill: var(--ink-3); }
 .b-band { fill: var(--ok); opacity: .16; }
 .b-ran { fill: var(--ok); }
+.b-on { fill: var(--on-hours); opacity: .1; }
+.b-onkey { background: var(--on-hours); opacity: .4; }
+.b-rankey { display: flex; flex-direction: column; gap: 2px; }
 .b-grid { stroke: var(--rule); }
 .b-line { fill: none; stroke-width: 3; }
 .b-key { display: inline-block; width: 22px; height: 4px; margin-right: 10px; vertical-align: 5px; }

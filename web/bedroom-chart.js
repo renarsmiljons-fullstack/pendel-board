@@ -1,5 +1,7 @@
 /* The Bedroom screen's chart (see web/bedroom.js): both sensors over the chosen range, the target band, the ceiling,
-   and when the humidifier ran. This file loads before the page's own script, so it only declares. */
+   the hours the humidifier is on, and when it misted. This file loads before the page's own script, so it only declares. */
+// The hours the humidifier is on, shaded on the day's and the week's chart (a month's would be stripes)
+const onPeriods = c => c.range === "30d" ? [] : c.humidifier.on_periods || [];
 function chartSVG(c, w, h) {
   const pad = { l: 46, r: 4, t: 6, b: 24 }, pw = w - pad.l - pad.r, ph = h - pad.t - pad.b, end = c.at;
   const all = c.sensors.flatMap(s => s.history.points).filter(v => v != null);
@@ -8,7 +10,9 @@ function chartSVG(c, w, h) {
   const first = Math.min(...c.sensors.map(s => { const i = s.history.points.findIndex(v => v != null); return i < 0 ? Infinity : s.history.start + i * s.history.step; }));
   const short = c.range === "24h" && first > end - 3 * 3600, start = short ? end - 3 * 3600 : c.start, span = end - start;
   const x = t => pad.l + Math.max(0, Math.min(1, (t - start) / span)) * pw, y = v => pad.t + (hi - v) / (hi - lo) * ph;
-  let out = `<rect class="b-band" x="${pad.l}" y="${y(c.target.high)}" width="${pw}" height="${y(c.target.low) - y(c.target.high)}"></rect>
+  // The hours the humidifier is on, as the climate service sends them: a faint band behind everything
+  let out = onPeriods(c).map(([from, to]) => `<rect class="b-on" x="${x(from)}" y="${pad.t}" width="${x(to) - x(from)}" height="${ph}"></rect>`).join("");
+  out += `<rect class="b-band" x="${pad.l}" y="${y(c.target.high)}" width="${pw}" height="${y(c.target.low) - y(c.target.high)}"></rect>
     <line class="b-limit" x1="${pad.l}" x2="${w - pad.r}" y1="${y(c.target.limit)}" y2="${y(c.target.limit)}"></line>`;
   for (let v = Math.ceil(lo / 10) * 10; v <= hi; v += 10) out += `<line class="b-grid" x1="${pad.l}" x2="${w - pad.r}" y1="${y(v)}" y2="${y(v)}"></line><text x="${pad.l - 6}" y="${y(v) + 6}" text-anchor="end">${v}%</text>`;
   // When the humidifier ran: a strip along the bottom (the day's chart only)

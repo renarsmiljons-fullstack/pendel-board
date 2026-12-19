@@ -53,7 +53,8 @@ def test_shows_both_sensors_the_chart_and_the_humidifier(open_board):
     b = bedroom(open_board, "first_day").bedroom()
     assert b["sensors"] == ["SENSOR 1 ● In target 40% 20.8° 5 min ago Battery 96%", "SENSOR 2 ▼ Below 38% 21.3° 5 min ago Battery 91%"]
     assert b["title"] == "HUMIDITY · TARGET 40–45%" and b["lines"] == 2 and b["band"] == 1 and b["ran"] > 0
-    assert b["keys"] == "Sensor 1 low 31% · avg 37% · high 45% Sensor 2 low 29% · avg 35% · high 43% Humidifier on"
+    assert b["keys"] == "Sensor 1 low 31% · avg 37% · high 45% Sensor 2 low 29% · avg 35% · high 43% Humidifier on Misting"
+    assert b["on"] == 2                                     # the end of last night, and tonight so far
     assert b["bar"] == "○ Watching humidifier off since 20:15"
     assert b["mode"] == "Auto" and b["range"] == "24 h"
     assert b["foot"].startswith("Sensors read 5 min ago") and not b["footBad"]
@@ -68,11 +69,12 @@ def test_target_is_shown_but_cannot_be_changed(open_board):
 
 def test_longer_ranges_are_fetched_when_chosen(open_board):
     board = bedroom(open_board, "auto_24h", "7d", "30d")
-    for label, words in (("7d", "7 d"), ("30d", "30 d")):
+    for label, words, on in (("7d", "7 d", 8), ("30d", "30 d", 0)):     # a month's on hours would be stripes
         board.page.click(f"#b-ranges [data-range='{label}']")
         board.page.wait_for_function(f"() => climate.range === '{label}'")
         b = board.bedroom()
-        assert b["range"] == words and b["lines"] == 2 and b["ran"] == 0 and "Humidifier on" not in b["keys"]
+        assert b["range"] == words and b["lines"] == 2 and b["ran"] == 0 and "Misting" not in b["keys"]
+        assert b["on"] == on and ("Humidifier on" in b["keys"]) == bool(on)
     assert "9 Nov" in board.bedroom()["plot"]
 
 

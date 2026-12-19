@@ -161,7 +161,7 @@ class Board:
             quiet: [...view.querySelectorAll('.b-sensor.quiet')].map(e => +e.dataset.sensor),
             title: text(document.getElementById('b-title')), keys: text(document.getElementById('b-keys')),
             plot: text(document.getElementById('b-plot')), lines: view.querySelectorAll('.b-plot polyline').length,
-            ran: view.querySelectorAll('.b-ran').length, band: view.querySelectorAll('.b-band').length,
+            ran: view.querySelectorAll('.b-ran').length, on: view.querySelectorAll('.b-on').length, band: view.querySelectorAll('.b-band').length,
             bar: text(document.getElementById('b-state')), alarm: document.getElementById('b-bar').classList.contains('alarm'),
             charge: document.getElementById('b-bar').dataset.charge || '',
             boost: document.getElementById('b-boost').hidden ? null : text(document.getElementById('b-boost')),
