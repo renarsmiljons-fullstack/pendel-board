@@ -102,7 +102,8 @@ def test_long_service_message_scrolls_instead_of_being_cut_off(open_board):
     before = board.page.evaluate(moving)
     board.page.wait_for_timeout(1200)                                                  # the list is rebuilt meanwhile
     after = board.page.evaluate(moving)
-    assert 40 < before - after < 140                                                   # it carries on, about 70 px a second
+    loop = 70 * float(board.page.evaluate("() => document.querySelector('#list .tick-run').style.animationDuration")[:-1])
+    assert 40 < (before - after) % loop < 140              # it carries on, about 70 px a second (it may have looped meanwhile)
 
 
 def test_short_service_message_stays_still(open_board):
